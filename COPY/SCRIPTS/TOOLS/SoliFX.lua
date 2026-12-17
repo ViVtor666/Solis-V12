@@ -1,7 +1,7 @@
 -- Solis / Sound check
 -- EdgeTX colour V12 one-time tool. Keep aircraft unpowered and props off.
 -- This is an audition only. It never writes model data or drives channels.
-local names={"Ceramic","Boost","Arcade","Ratchet","Orbit","Low battery","Link","Simulator","Startup","Shutdown"}
+local names={"Ceramic","Boost","Arcade","Ratchet","Orbit","Low battery","Link","SIM / Model","Startup","Shutdown"}
 local choice,playing,missing=1,nil,nil
 -- Time in 10 ms ticks. Only local playback requests are gated.
 local GAP,TAIL=30,12
@@ -13,9 +13,10 @@ local folder="/SOUNDS/SOLIS/"
 local singles={[6]="slow.wav",[8]="ssim.wav",[9]="hello.wav",[10]="bye.wav"}
 local system="/SOUNDS/en/SYSTEM/"
 local function paired()
-  return choice<=5 or choice==7
+  return choice<=5 or choice==7 or choice==8
 end
 local function file(arm)
+  if choice==8 then return arm and "ssim.wav" or "smodel.wav" end
   if choice==7 then return arm and "slink.wav" or "slost.wav" end
   if choice>5 then return singles[choice] end
   return (arm and "sarm" or "sdis")..(choice==1 and "" or tostring(choice))..".wav"
@@ -85,6 +86,7 @@ local function render(dt,live)
     if selected then
       local phase=live and "LOCK" or missing and "FILE" or not playing and "PLAY"
         or playing.index~=choice and "WAIT" or not paired() and "LISTEN"
+        or choice==8 and (playing.second and "MODEL" or "SIM")
         or choice==7 and (playing.second and "LOST" or "LINK")
         or playing.second and "DISARM" or "ARM"
       txt(296,y+3,phase,fg+RIGHT+SMLSIZE)
@@ -97,7 +99,7 @@ local function render(dt,live)
   end
   local msg=live and "Power off the aircraft" or missing
     or playing and playing.index~=choice and ("Playing "..names[playing.index])
-    or choice<=5 and "ARM    /    DISARM" or choice==7 and "LINK   /   LOST" or singles[choice]
+    or choice<=5 and "ARM    /    DISARM" or choice==7 and "LINK   /   LOST" or choice==8 and "SIM    /    MODEL" or singles[choice]
   txt(160,185,msg,CENTER+SMLSIZE+((live or missing) and rose or ice))
   rect(0,210,320,30,card)
   txt(12,216,"Wheel: set",white+SMLSIZE)

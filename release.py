@@ -1,48 +1,92 @@
-"""Build a reproducible community release using only Python's standard library."""
+"""Validate and build the two Solis archives. Python 3.10+, standard library."""
 import hashlib
 import wave
 import zipfile
 from pathlib import Path
 
-root = Path(__file__).resolve().parent
-copy = root / 'COPY'
+ROOT = Path(__file__).resolve().parent
+DIST = ROOT / "dist"
+VERSION = "2.4.3"
+UPDATE = (
+    "COPY/WIDGETS/Solis/main.lua",
+    "COPY/WIDGETS/Solis/LICENSE.txt",
+    "COPY/SCRIPTS/RGBLED/solis.lua",
+    "COPY/SCRIPTS/TOOLS/SoliFX.lua",
+    "COPY/SOUNDS/SOLIS/ssim.wav",
+    "COPY/SOUNDS/SOLIS/smodel.wav",
+)
+NOTICES = ("LICENSE", "Licenses/OFL-inter.txt", "Licenses/OFL-space-grotesk.txt")
+GUIDES = ("START-HERE.txt", "CHECKS.txt")
+ALLOWED = {".md", ".png", ".txt", ".lua", ".yml", ".wav", ".mp4", ""}
+
+
 def check(ok, detail):
     if not ok:
-        raise ValueError(detail)
+        raise ValueError(str(detail))
 
-check({p.name for p in copy.iterdir()} == set('WIDGETS THEMES SOUNDS IMAGES SCRIPTS'.split()), 'Unexpected radio folders')
-for name in ('WIDGETS/Solis/main.lua','WIDGETS/Solis/LICENSE.txt','SCRIPTS/TOOLS/SoliFX.lua','SCRIPTS/TOOLS/SoliLED.lua','SCRIPTS/RGBLED/solis.lua','SOUNDS/en/SYSTEM/hello.wav','SOUNDS/en/SYSTEM/bye.wav','SOUNDS/SOLIS/sarm.wav','SOUNDS/SOLIS/ssim.wav'):
-    check((copy/name).is_file(), name)
-for name in ('shutdown','splash'):
-    img = (copy/'IMAGES'/(name+'.png')).read_bytes()
-    check(img[:8] == b'\x89PNG\r\n\x1a\n' and img[16:24] == bytes.fromhex('00000140000000f0'), name)
-clips = list(copy.rglob('*.wav'))
-check(len(clips) == 16, 'Expected 16 WAV files')
-for p in clips:
-    with wave.open(str(p),'rb') as f:
-        check(f.getparams()[:3] == (1,2,32000) and f.getnframes()>0, p)
-files = [root/n for n in ('LICENSE','README.md','START-HERE.txt','CHECKS.txt')]
-for folder in ('COPY','Licenses','Preview','OPTIONAL'):
-    files.extend(p for p in (root/folder).rglob('*') if p.is_file())
-out = root/'dist'/'Solis-V12-v2.4-Community.zip'
-out.parent.mkdir(exist_ok=True)
-with zipfile.ZipFile(out,'w') as z:
-    for path in sorted(files):
-        name = path.relative_to(root)
-        check(not path.is_symlink() and path.resolve().is_relative_to(root) and path.suffix.lower() in {'.lua','.yml','.png','.txt','.wav','.md',''} and not any(x.startswith('.') for x in name.parts),name)
-        z.writestr(zipfile.ZipInfo(name.as_posix()),path.read_bytes(),compress_type=zipfile.ZIP_DEFLATED)
-with zipfile.ZipFile(out) as z:
-    check(z.testzip() is None,'Archive validation failed')
-print(hashlib.sha256(out.read_bytes()).hexdigest(),out.name)
 
-# Minimal v2.3 update, preserving personal splash screens, audio and themes.
-patch = out.with_name('Solis-V12-v2.3-to-v2.4.zip')
-upgrade = ['COPY/'+p for p in (
-    'IMAGES/shutdown.png', 'WIDGETS/Solis/main.lua', 'WIDGETS/Solis/LICENSE.txt',
-    'SCRIPTS/RGBLED/solis.lua','SCRIPTS/RGBLED/locate.lua','SCRIPTS/TOOLS/SoliLED.lua')]
-with zipfile.ZipFile(out) as src, zipfile.ZipFile(patch,'w') as dst:
-    for name in ['LICENSE','START-HERE.txt','CHECKS.txt',*upgrade]:
-        dst.writestr(zipfile.ZipInfo(name),src.read(name),compress_type=zipfile.ZIP_DEFLATED)
-with zipfile.ZipFile(patch) as z:
-    check(z.testzip() is None,'Upgrade archive validation failed')
-print(hashlib.sha256(patch.read_bytes()).hexdigest(),patch.name)
+def pcm(path):
+    with wave.open(str(path), "rb") as clip:
+        check(clip.getparams()[:3] == (1, 2, 32000) and clip.getnframes() > 0, path)
+        data = clip.readframes(clip.getnframes())
+        check(len(data) == 2 * clip.getnframes(), path)
+        return data
+
+
+def validate():
+    sd = ROOT / "COPY"
+    check({p.name for p in sd.iterdir()} == set("WIDGETS THEMES SOUNDS IMAGES SCRIPTS".split()),
+          "Unexpected radio folders")
+    for path in (*UPDATE, *NOTICES, *GUIDES, "COPY/SCRIPTS/TOOLS/SoliLED.lua",
+                 "COPY/SCRIPTS/RGBLED/locate.lua", "COPY/THEMES/Solis/theme.yml",
+                 "Preview/FirstLight.mp4", "Preview/ModelTones.png"):
+        check((ROOT / path).is_file(), path)
+    for name in ("shutdown", "splash"):
+        img = (sd / "IMAGES" / (name + ".png")).read_bytes()
+        check(img[:8] == b"\x89PNG\r\n\x1a\n" and img[16:24] == bytes.fromhex("00000140000000f0"), name)
+    wanted = {f"SOLIS/s{action}{n}.wav" for action in ("arm", "dis") for n in ("", 2, 3, 4, 5)}
+    wanted.update(f"SOLIS/s{name}.wav" for name in ("link", "lost", "low", "sim", "model"))
+    wanted.update(("en/SYSTEM/hello.wav", "en/SYSTEM/bye.wav"))
+    clips = sorted(sd.rglob("*.wav"))
+    check({p.relative_to(sd / "SOUNDS").as_posix() for p in clips} == wanted, "Check radio WAV paths")
+    sounds = {p.stem: pcm(p) for p in clips}
+    samples = pcm(ROOT / "Preview/Chimes.wav")
+    for sec, name in enumerate(["hello", "", "", "", "ssim", "smodel", "slink",
+                                "sarm", "sdis", "slost", "slow", "bye"]):
+        if name:
+            check(samples.startswith(sounds[name], sec * 64000), "Chimes.wav mismatch at " + name)
+    pair = pcm(ROOT / "Preview/ModelTones.wav")
+    check(0 <= pair.find(sounds["ssim"]) < pair.find(sounds["smodel"]), "Check model previews")
+    for file in (UPDATE[0], UPDATE[2]):
+        check(VERSION in (ROOT / file).read_text(encoding="utf-8")[:1000], file)
+
+
+def archive(filename, names):
+    path = DIST / filename
+    with zipfile.ZipFile(path, "w") as z:
+        for name in sorted(names):
+            src = ROOT / name
+            check(src.is_file() and not src.is_symlink() and src.resolve().is_relative_to(ROOT)
+                  and src.suffix.lower() in ALLOWED and not any(s.startswith(".") for s in Path(name).parts), name)
+            info = zipfile.ZipInfo(name)
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            z.writestr(info, src.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+    with zipfile.ZipFile(path) as z:
+        check(z.testzip() is None and z.namelist() == sorted(names), filename)
+    return hashlib.sha256(path.read_bytes()).hexdigest() + "  " + filename
+
+
+if __name__ == "__main__":
+    validate()
+    DIST.mkdir(exist_ok=True)
+    files = {"README.md", *NOTICES, *GUIDES}
+    for folder in ("COPY", "Licenses", "Preview", "OPTIONAL"):
+        files.update(p.relative_to(ROOT).as_posix() for p in (ROOT / folder).rglob("*") if p.is_file())
+    hashes = [
+        archive(f"Solis-V12-v{VERSION}-Community.zip", files),
+        archive(f"Solis-V12-v2.4-to-v{VERSION}.zip", (*GUIDES, *NOTICES, *UPDATE)),
+    ]
+    manifest = "\n".join(hashes) + "\n"
+    (DIST / "SHA256SUMS").write_bytes(manifest.encode("ascii"))
+    print(manifest, end="")

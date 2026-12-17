@@ -1,24 +1,34 @@
-﻿SOLIS     /     2.4                                      V12 MAX · 320 × 240
-MOONRISE   ·   COMMUNITY EDITION
+﻿SOLIS     /     2.4.3                                    V12 MAX · 320 × 240
+FIRST LIGHT   ·   COMMUNITY EDITION
 
-00   從 2.3 升級至 2.4
+第一次安裝請看 01。已用 2.4、2.4.1 或 2.4.2 RC1 請看 00。更早版本請用完整版，參考 00B。
 
-1   飛機斷電，遙控器選 USB Storage (SD)。先備份要覆蓋的檔案。
-2   增量包可直接合併 COPY 內的三個資料夾到磁碟根目錄。若下載完整版，請合併 COPY 內的 WIDGETS、SCRIPTS 到磁碟根目錄。另將 COPY\IMAGES\shutdown.png
-    複製到 IMAGES。這樣可以保留自訂開機圖、音效及主題，不必重新綁定。
-3   如有同名的舊快取，把 WIDGETS\Solis\main.luac、SCRIPTS\RGBLED\solis.luac、
-    SCRIPTS\RGBLED\locate.luac、SCRIPTS\TOOLS\SoliLED.luac 移到電腦備份。
-    保留新的 .lua，安全退出 USB，拔線並重新開機。從 2.2 或更早版本更新請看 00B。
-4   切到 SIM 保持油門不動，左桿從左到右，最亮位置應由 1 移到 2 再到 3。
-    置中時 1 和 3 等亮，2 最亮。推高油門會一起調亮三顆。右燈維持原本演出。
-5   按住 SYS 和 MDL 關機時，月面上會有倒數環。最後只剩電源圖示是正常的，詳見 02。
+已知問題   開機圖或安全警告出現時，V12 Max 的六顆按鍵可能短暫閃紅光或紫光。
+在 EdgeTX 2.12.6 實機上，把 ON 和 OFF 都設成黑色仍可能遇到。確切原因待確認。
+可以手動調整底色，進入 Solis 後再確認燈效。請保留開機警告和重要的按鍵狀態提示。詳見 04。
 
-00B   完整安裝與舊版更新    /    Solis 2.0、2.1、2.2 → 2.4
+00   從 2.4 系列升級至 2.4.3
+
+1   飛機斷電。先備份 WIDGETS、SCRIPTS、SOUNDS。使用 USB Storage (SD) 的資料磁碟。
+    不要將檔案放到 EDGETX_UF2。無需更新韌體、改模型或重新綁定。
+2   解壓縮 Solis-V12-v2.4-to-v2.4.3.zip，把 COPY 內的 WIDGETS、SCRIPTS、SOUNDS 合併至磁碟根目錄。
+    更新首頁、LED 腳本、SoliFX、ssim.wav，新增 smodel.wav。保留原有主題、開機圖、系統音及 ARM 音效。
+    若曾修改 BRIGHT、CELLS 或其他燈光參數，請從備份移植自己的設定。
+3   若有以下舊快取，移至電腦備份，保留新版 .lua 檔。
+    WIDGETS\Solis\main.luac
+    SCRIPTS\RGBLED\solis.luac
+    SCRIPTS\TOOLS\SoliFX.luac
+4   安全退出磁碟，拔線後重啟。飛機保持斷電。到 SYS → Tools → SoliFX → 08 SIM / Model 聽兩組雙音。
+    退出工具後切換模型，核對首頁燈效。左右搖桿測試方式見 00C。
+5   如需回退，還原自己的備份。若舊版沒有 SOUNDS\SOLIS\smodel.wav，可將這個新檔移至電腦。
+
+00B   使用完整安裝包更新    /    2.3 或更早版本 → 2.4.3
 
 1   飛機斷電。備份遙控器內的同名檔案。將 COPY 內五個資料夾合併到遙控器 USB 磁碟根目錄。
     只替換同名檔案。保留 MODELS、RADIO、原廠語音及其他小工具。第一次安裝請從 01 開始。
     如有舊快取，將 WIDGETS\Solis\main.luac、SCRIPTS\RGBLED 下的 solis.luac、locate.luac
-    移至電腦備份。保留新版 .lua 檔。先安全退出 USB，再重啟。無須刷韌體或重綁。
+    以及 SCRIPTS\TOOLS 下的 SoliLED.luac 和 SoliFX.luac 移至電腦備份。
+    保留新版 .lua 檔。先安全退出 USB，再重啟。無須刷韌體或重綁。
 2   每個模型只放一個 Solis。舊版若已設定 solis 或 locate 的 RGB LED 特殊功能，請先停用該列。
     也檢查 Global Functions，避免兩個腳本同時控制燈。新版開啟首頁後自動載入燈效。
 3   在使用中的模型確認 Solis 選項，保留你自己的相機仰角。
@@ -45,8 +55,13 @@ MOONRISE   ·   COMMUNITY EDITION
     軌跡與數字反映遙控器本地搖桿輸入。USB 混控、遊戲內死區及 Rates 可改變最終反應。
     上排時間由本次首次開啟 SIM 頁起算，切走畫面仍計時，重載小工具會重算。
     城市、跑道、四軸機是輸入動畫，並非遊戲畫面或機身姿態。Still 可關閉裝飾動態。
-5   SIM 進場音 ssim.wav 每次載入只響一次，NoChime 可關閉。RGB LED 依 04 在 SIM 副本另行確認。
-    左邊三燈以珊瑚色呈現油門和方向，右邊三燈以冰藍呈現橫滾和俯仰。
+5   SIM 進場響兩聲上行短音。一般飛行模型響兩聲下行短音。首次顯示該模型的 Solis 首頁才會播放。
+    切換兩個不同飛行模型也會響。單純插 USB 不會重播。NoChime 可關閉提示，電壓警報另由 BatAlarm 控制。
+    已解鎖、失控保護、低電量、低訊號及 LampTest 時會跳過進場音，不會事後補播。
+6   SIM 首頁載入後，燈光從喇叭旁的 3、4 號向外展開，約 1.15 秒後融入即時搖桿顏色。
+    面向遙控器，向右推左桿，珊瑚色亮點由 1 經 2 移到 3。增加油門會調亮左側三顆。
+    向右推右桿，冰藍亮點由 4 經 5 移到 6。固定橫滾，相同幅度的上下俯仰應同樣亮。
+    靠近中立點仍會緩慢呼吸。若進入首頁後仍持續亂閃，請依 04 排查重複燈效。
     模擬器實測以 EdgeTX Companion 2.12.6 的 V12 為準。實機重啟後請先確認搖桿和通道操作正常。
 
 01   先讀這裡
@@ -64,7 +79,7 @@ MOONRISE   ·   COMMUNITY EDITION
 02   開機、關機與系統配色
 
 E:\IMAGES\splash.png 及 shutdown.png 是 320 × 240 靜態圖，適用於支援這些檔名的韌體。
-公開版使用無署名開關機圖。EdgeTX 2.12.6 關機倒數期間會在背景上畫出電源鍵和進度環。
+公開版使用無署名開關機圖。EdgeTX 2.12.6 的 V12 模擬器會在關機倒數背景上畫出電源鍵和進度環，實機也可能全程只顯示圖示。
 最後斷電前韌體會移除背景，留下單獨電源圖示。Lua 無法覆蓋最後一幕。
 若整段只有圖示，先檢查檔案位置並拔 USB 重開機。韌體若提供 Power off delay，
 可選非立即關機的延遲。保留系統關機警告。Preview 內的 PowerHold、PowerMid、PowerOff 可供比對。
@@ -78,7 +93,7 @@ SYS → Themes → 長按 Solis → Set Active。部分版本在選取主題後�
 
 03   飛行首頁
 
-從 1.2、2.0、2.1 或 2.2 升級可沿用原本的 Solis 頁面。第一次使用時，選擇模型 → UI Setup → Screen 1 或 +，
+升級可沿用原本的 Solis 頁面。第一次使用時，選擇模型 → UI Setup → Screen 1 或 +，
 Layout 選全螢幕單一格，關閉 Top bar、Flight mode、Sliders、Trims。Setup widgets → 點大格 → Solis。
 若上方仍有系統標誌，開啟全螢幕或 App mode。保留原本的 V12FlightTest 頁面作備用。
 飛機已連線但資料空白時，在 MDL 上方的 Telemetry 分頁選 Discover new，搜完後停止。
@@ -93,7 +108,7 @@ CamTilt      相機相對機身往上的仰角，單位為度。預設 0，範�
 RawPitch     預設 OFF，本版反轉 Betaflight Ptch 上下方向，左右維持。若抬頭地平線上移，請參考 05。
 NoLED        預設 OFF，開啟會停用小工具自動燈效。獨立 Special Function 需另行停用。
 Still        預設關閉。開啟可停止畫面裝飾動畫，保留姿態、數據和警示。外部燈光獨立運作。
-NoChime      開啟後暫停小工具的 SIM、ARM、DISARM 及連線音。BatAlarm 仍單獨運作。
+NoChime      開啟後暫停小工具的 模型進場、ARM、DISARM 及連線音。BatAlarm 仍單獨運作。
 LinkSnd      預設關閉，避免和 EdgeTX 的遙測語音重疊。要聽試聽檔中的連線和失聯音，請打開。
              連線穩定 50 ms、失聯持續 100 ms 後才提交聲音。首次讀到的狀態作基準，不補播。
 SoundSet     預設 1。保留 Ceramic ARM 原檔，DISARM 加入短玻璃琴尾音。
@@ -114,7 +129,7 @@ LampTest     預設未指定。指定並啟用開關會模擬儀表警告並抑�
 
 飛機斷電後開啟 SoliFX。轉動滾輪選擇，按下試聽。這個工具不會改變 SoundSet。
 01 到 05    依序預聽五套音色，先 ARM，播完間隔約 0.3 秒後 DISARM。此間隔只用於試聽。
-06         三連音。07 連線和失聯。08 SIM。09 開機。10 關機。最後兩項讀取包內英文系統路徑。
+06         三連音。07 連線和失聯。08 先播 SIM，再播一般模型。09 開機。10 關機。最後兩項讀取包內英文系統路徑。
 進度條按包內標準 WAV 長度估算。播放中轉動滾輪會取消尚未排入的第二聲，顯示 WAIT 時請等播放完畢。
 按 RTN 可退出，已送入系統的聲音會自然播完。小工具音效預先檢查路徑，播放時不會清空 EdgeTX 警報佇列。試聽和頁面自動觸發是兩種不同測試。
 首次顯示完整首頁後，在韌體有派送 background 時才會背景更新。工具、USB Storage 及部分選單可能暫停。
@@ -142,7 +157,10 @@ LampTest     預設未指定。指定並啟用開關會模擬儀表警告並抑�
     診斷時可將同一列暫改 locate，檢查完再換回 solis。locate 和 SoliLED 是不同的測試。
 6   V12 的電源狀態燈由韌體控制。AUX 0 是額外燈帶通道，無法藉此確認 Logo 會變色。
     可在 SCRIPTS\RGBLED\solis.lua 和 locate.lua 把 AUX 設成 -1 以略過額外通道。
-    開關機及充電期間，原廠韌體可能接管 LED。日出從腳本啟動後開始。
+    開機圖與安全檢查期間由韌體管理燈色。開機短暫紅紫閃爍仍有待釐清，請勿為此停用安全檢查。
+    可在 Customizable Switches 調整各鍵的 ON、OFF 顏色。先記錄原設定，讓重要狀態仍可辨認。
+    全黑無法保證消除閃爍。若進入首頁後運作正常，可直接保留自己偏好的底色。
+    自動燈效從 Solis 首頁開始。一般模型尚未連線時，約 2.75 秒的日出動畫會轉入夜色。
 
 燈光特色
 日出由內向外 3、4 → 2、5 → 1、6，夜間紫藍微光，連線向外亮起薄荷綠，解鎖後轉為冰藍。
@@ -179,7 +197,8 @@ ARM 與 FAILSAFE 依 Betaflight 的 FM 文字推斷。ARM -- 表示未知。FAIL
 
 Chimes.wav 每一段都直接取自安裝包。總長 12 秒，間隔只用於方便試聽。
 00:00   開機          Light Echo《光回聲》第三段完整原音，3.30 秒。
-00:04   SIM 進場      保留跳進與半音下行，末端加上向上浮起的泛音，1.342 秒。
+00:04   SIM 進場      兩聲上行，0.288 秒。
+00:05   一般模型      兩聲下行，0.326 秒。
 00:06   連線          兩個向上跳的玻璃音，0.337 秒。
 00:07   ARM           原版 Ceramic，0.238 秒。
 00:08   DISARM        保留按鍵回彈，增加一層較低的玻璃共鳴，0.234 秒。
@@ -187,5 +206,6 @@ Chimes.wav 每一段都直接取自安裝包。總長 12 秒，間隔只用於�
 00:10   低壓          三聲等距，保留主音與間隔，0.445 秒。門檻和一次性邏輯未變。
 00:11   關機          玻璃音逐級落回低八度，柔和起音與淡出，0.884 秒。
 
+ModelTones.wav 可單獨試聽兩組進場音。FirstLight.mp4 以模擬器畫面與 LED 輸出重現兩種開場。
 Pairs.wav 包含五套 ARM 與 DISARM 的組合。第 2 至第 5 套保留原聲。測試記錄在 CHECKS.txt。
 試聽時請用較低的音量開始。由韌體觸發的開關機聲可能受系統設定及語音播放佇列影響。

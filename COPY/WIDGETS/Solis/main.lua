@@ -1,4 +1,4 @@
--- SOLIS / 2.4   EdgeTX 320 x 240   Betaflight + ExpressLRS 3.x
+-- SOLIS / 2.4.3   EdgeTX 320 x 240   Betaflight + ExpressLRS 3.x
 -- Derived from V12FlightTest 1.1 by Lucas Weakley (MIT). See LICENSE.txt.
 -- Rendered at native resolution. No changes to model, outputs or radio settings.
 local NAME = "Solis"
@@ -128,12 +128,23 @@ local function prepare(w)
   local a,b=wav("sarm"..ending),wav("sdis"..ending)
   if n>1 and (not a or not b) then a,b=wav("sarm"),wav("sdis") end
   w.fx={sarm=a,sdis=b,slink=wav("slink"),slost=wav("slost"),
-        ssim=wav("ssim"),slow=wav("slow")}
+        ssim=wav("ssim"),smodel=wav("smodel"),slow=wav("slow")}
 end
 local function chime(w,name)
   local path=w.fx and w.fx[name]
   if path and playFile then return pcall(playFile,path) end
   return false
+end
+-- Announce the first visible Solis page once per model, not RF/HID changes.
+-- Filename is stable across rename, distinct even for duplicated display names.
+local shownModel
+local function entry(w,d,sim)
+  if not w.modelKey or w.modelKey==shownModel then return end
+  shownModel=w.modelKey
+  local quiet=opt(w,"NoChime",0)
+  if quiet==true or quiet==1 or d.test or d.fs or d.armed or d.low>0 or d.batt>0 then return end
+  if sim then chime(w,"ssim")
+  elseif d.name~="SIM" then chime(w,"smodel") end
 end
 local function tones(w,d,now,dt)
   -- Don't announce an arm on initial connection, after an unknown state,
@@ -350,6 +361,8 @@ local function poll(w,now)
     local info=model.getInfo()
     local name=string.upper(info and info.name or "MODEL")
     w.modelName=name~="" and name or "MODEL"
+    local id=info and info.filename
+    w.modelKey=(id and id~="" and id) or w.modelName
     local date=getDateTime()
     d.date=fmt("%02d/%02d",date.mon,date.day)
     d.time=fmt("%02d:%02d",date.hour,date.min)
@@ -1229,11 +1242,7 @@ do
     local m0,m1=model.getModule(0),model.getModule(1)
     if not m0 or not m1 or m0.Type~=0 or m1.Type~=0 then return false end
     local now=d.now
-    if not w.heardSim then
-      w.heardSim=true
-      local quiet=opt(w,"NoChime",0)
-      if quiet==0 or quiet==false then chime(w,"ssim") end
-    end
+    entry(w,d,true)
     local s=w.sim
     if not s then
       s={start=now,tm=now,left={pos=0},right={pos=0},phase=0}
@@ -1294,7 +1303,8 @@ local function refresh(w,event)
   local d=poll(w,getTime())
   leds(w)
   if d.name=="SIM" and simulator(w,d) then return end
-  if w.sim then w.sim,w.heardSim=nil,nil end
+  entry(w,d,false)
+  if w.sim then w.sim=nil end
   attitude(d)
   readouts(d)
   header(d)

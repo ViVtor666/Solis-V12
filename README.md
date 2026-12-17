@@ -1,8 +1,13 @@
 # Solis for V12 Max
 
-**A 320 × 240 FPV dashboard for EdgeTX** · v2.4 Moonrise · [繁體中文安裝指南](START-HERE.txt)
+**A 320 × 240 FPV dashboard for EdgeTX** · v2.4.3 First Light · [繁體中文安裝指南](START-HERE.txt)
 
-[**Download Solis v2.4 for V12 Max · 下載安裝包**](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-V12-v2.4-Community.zip) · [SHA-256](https://github.com/ViVtor666/Solis-V12/blob/main/downloads/SHA256SUMS)
+| Choose your download | Package | Instructions |
+| --- | --- | --- |
+| First install or v2.3 and earlier · 完整版 | [**Solis v2.4.3 Community**](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-V12-v2.4.3-Community.zip) | [Install](#install) |
+| v2.4, v2.4.1 or v2.4.2 RC1 · 增量更新 | [**Update to v2.4.3**](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-V12-v2.4-to-v2.4.3.zip) | [Upgrade](#upgrade) |
+
+[SHA-256 checksums](https://github.com/ViVtor666/Solis-V12/blob/main/downloads/SHA256SUMS) · [Earlier downloads](https://github.com/ViVtor666/Solis-V12/tree/main/downloads) · [Watch the 7-second preview](Preview/FirstLight.mp4) · [Hear both entry sounds](Preview/ModelTones.wav)
 
 Solis brings a sunset attitude display, an animated stick monitor and a set of original sounds to the HelloRadioSky V12 Max. It runs as an EdgeTX widget. Your existing model, mixes and receiver binding stay in place.
 
@@ -14,13 +19,20 @@ Solis brings a sunset attitude display, an animated stick monitor and a set of o
 
 **Compatibility** · 320 × 240 color screen, Betaflight and ExpressLRS 3.x telemetry. Screenshots show simulated inputs in EdgeTX Companion 2.12.6 for V12. Physical LED mapping, speaker timing and firmware support can vary. Independent community project.
 
-## New in 2.4 · Moonrise
+## First Light · v2.4.3
 
-**[Download the 2.3 → 2.4 update](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-V12-v2.3-to-v2.4.zip)** · [Upgrade guide](#upgrade-from-23)
+Choose a model and listen for two notes. Two rising notes identify SIM. Two falling notes identify a flight model, even when switching between flight models. The cue plays when the selected model’s Solis page first appears. Plugging in USB alone won’t replay it.
 
-The left SIM lights now track yaw in physical order. Throttle brightens all three together. The right triplet retains the 2.3 response. The shutdown countdown now fits inside a moon over the mountains.
+| SIM · 0.288 s | Flight · 0.326 s | Preview both |
+| :---: | :---: | :---: |
+| [![SIM with runway and stick positions](Preview/sim.png)](COPY/SOUNDS/SOLIS/ssim.wav) | [![Offline flight page at night](Preview/bare.png)](COPY/SOUNDS/SOLIS/smodel.wav) | [![SoliFX slot 08 SIM and Model](Preview/ModelTones.png)](Preview/ModelTones.wav) |
 
-Also fixed stale flight-mode transitions, uneven yaw-rate readings between packets, cell-count detection after USB-powered pack changes and the 3.30 V warning boundary on 6S. Light Echo audio and the original Ceramic ARM cue are unchanged.
+- **SIM lights** start at the speaker and sweep outward over about 1.15 seconds, blending into the live sticks. Equal pitch deflections up and down now give the same brightness at a fixed roll and animation phase. Idle updates are limited to 10 Hz after the sweep.
+- **Flight lights** show a 2.75-second sunrise when the aircraft is offline. Live telemetry takes priority. The [video](Preview/FirstLight.mp4) visualizes the six LED outputs from the V12 simulator.
+- **Audio** skips the entry cue while armed, in failsafe or when a battery, link or lamp-test warning is active. Set `NoChime` to silence the widget’s entry and event sounds. The separate battery alarm still follows `BatAlarm`. The Ceramic ARM sound and Light Echo startup melody are unchanged.
+
+> [!IMPORTANT]
+> **Known issue · startup LEDs** — The six keys may flash red or purple during the EdgeTX splash or a startup warning, before Solis controls them. This has been observed on a V12 Max with EdgeTX 2.12.6. Setting both colors to black did **not** reliably stop it. [How to adjust the colors](#startup-leds)
 
 ## Flight dashboard
 
@@ -75,7 +87,7 @@ The left pad tracks yaw and throttle. The right tracks roll and pitch. Trails sh
 
 ## Audio and LEDs
 
-[Listen to Light Echo · 12 seconds](Preview/Chimes.wav) · [Compare all five ARM and DISARM pairs](Preview/Pairs.wav)
+[Hear Light Echo, both entry tones and alerts · 12 seconds](Preview/Chimes.wav) · [Compare all five ARM and DISARM pairs](Preview/Pairs.wav)
 
 | SoliFX · ARM pairs | SoliFX · alerts | SoliLED · diagnostics |
 | :---: | :---: | :---: |
@@ -83,13 +95,19 @@ The left pad tracks yaw and throttle. The right tracks roll and pitch. Trails sh
 
 With the aircraft powered off, open **SYS → Tools** on the radio.
 
-- **SoliFX** — Turn the wheel to choose a cue and press to play. Slots 01–05 preview paired sounds. Slots 06–10 cover low voltage, link events, SIM, startup and shutdown. Previewing leaves your saved `SoundSet` unchanged.
+- **SoliFX** — Turn the wheel to choose a cue and press to play. Slots 01–05 preview paired sounds. Slot [06](Preview/BatteryCheck.png) plays the battery warning. Slot 07 plays link events. Slot **08 SIM / Model** plays both entry cues in order. Slots 09 and 10 play startup and shutdown. Previewing leaves your saved `SoundSet` unchanged.
 - **Flight sounds** — Set `SoundSet` to 1 Ceramic, 2 Boost, 3 Arcade, 4 Ratchet or 5 Orbit. ARM and DISARM follow recognized transitions in fresh flight-mode telemetry. Flipping a switch alone does not trigger them. `LinkSnd` enables connection cues. `NoChime` silences widget cues while leaving `BatAlarm` independent.
 - **SoliLED** — The first six steps test SW1–SW6. Step seven checks the optional decorative channel. The pulse tests all available channels. RAW + CFS should total six if the firmware accepts every switch command.
 
 ### Check the SIM lights
 
-Face the radio and hold the throttle steady. Sweep yaw slowly across the left stick. The coral highlight should slide **SW1 → SW2 → SW3** from left to right, with equal brightness at opposite ends. With yaw centered, SW2 is brightest and SW1 matches SW3. Raising throttle lifts all three without losing the moving highlight. SW4–SW6 keep their blue roll and pitch response.
+Face the radio and hold the throttle steady. Sweep yaw slowly across the left stick. The coral highlight should slide **SW1 → SW2 → SW3** from left to right, with equal brightness at opposite ends. With yaw centered, SW2 is brightest and SW1 matches SW3. Raising throttle lifts all three without losing the moving highlight. Move roll left to right and check that the blue highlight moves from SW4 through SW5 to SW6. Center roll and compare full forward and back pitch. Both ends should be equally bright. A slow pulse near neutral is intentional.
+
+### Startup LEDs
+
+With the aircraft off, check the active model under **MDL → Model Setup → Customizable Switches**. Record the original settings. Choose the ON and OFF colors you prefer for SW1–SW6. Enable both **Lua Override** options for keys you want Solis to control. Keep any safety-critical indicators visible. Leave switch type, groups, startup state and control assignments alone. Repeat for each model as needed.
+
+These settings change the underlying switch colors. They cannot guarantee a dark boot. The exact cause of the early flashing is still open. Leave startup warnings enabled. If the lights settle when the dashboard appears, no further change is required. If flashing continues on the dashboard or during HID use, check for duplicate RGB scripts in Special Functions and Global Functions, then run SoliLED with the aircraft off. Use one LED driver at a time.
 
 **Power light** · On the [V12 board](https://github.com/EdgeTX/edgetx/blob/v2.12.6/radio/src/targets/hrs/v12/hal.h#L347-L371) the power/status GPIOs are separate from the RGB strip. [Lua channel 0](https://github.com/EdgeTX/edgetx/blob/v2.12.6/radio/src/lua/api_general.cpp#L2985-L3017) addresses an auxiliary strip slot. `AUX 0 OK` only confirms command acceptance. The green power indicator can stay green throughout the test.
 
@@ -99,17 +117,22 @@ Face the radio and hold the throttle steady. Sweep yaw slowly across the left st
 | :---: | :---: | :---: |
 | ![Sunrise](COPY/IMAGES/splash.png) | ![Moon with countdown ring](Preview/PowerHold.png) | ![EdgeTX final power icon](Preview/PowerOff.png) |
 
-Select **SYS → Themes → Solis → Set Active** for the colors shown here. During the [shutdown countdown](Preview/PowerMid.png), EdgeTX draws the power icon and progress ring over `/IMAGES/shutdown.png`. [EdgeTX 2.12.6](https://github.com/EdgeTX/edgetx/blob/v2.12.6/radio/src/gui/colorlcd/startup_shutdown.cpp#L165-L215) then clears the image and draws the power icon alone. A widget cannot replace that final frame. These are captures of the V12 simulator’s rendering functions.
+Select **SYS → Themes → Solis → Set Active** for the colors shown here. During the [shutdown countdown](Preview/PowerMid.png), the V12 simulator draws the power icon and progress ring over `/IMAGES/shutdown.png`. [EdgeTX 2.12.6](https://github.com/EdgeTX/edgetx/blob/v2.12.6/radio/src/gui/colorlcd/startup_shutdown.cpp#L165-L215) then clears the image and draws the power icon alone. A widget cannot replace that final frame.
 
-If you only see the icon, check the exact file path, eject USB and restart. If your firmware offers **Power off delay**, select a non-instant delay to see the countdown. Keep power-off warnings enabled.
+Some radios may only show the power icon. Check the exact file path, eject USB and restart. If your firmware offers **Power off delay**, select a non-instant delay to see the countdown. Keep power-off warnings enabled.
 
-## Upgrade from 2.3
+## Upgrade
 
-Disconnect the aircraft battery. Back up the radio. If you downloaded the small update, merge the three folders inside `COPY/` into the radio root. With the full package, merge `COPY/WIDGETS` and `COPY/SCRIPTS` into the drive root and copy only `COPY/IMAGES/shutdown.png` to `IMAGES/`. This keeps your startup image and sounds. Move old matching Solis `.luac` caches to your backup, leave the new `.lua` files in place, safely eject and restart. Check the light sequence on your SIM model.
+1. Disconnect the aircraft battery. Back up the radio files and any edits to `BRIGHT` or `CELLS` in the LED script. Use **USB Storage (SD)**. Leave the `EDGETX_UF2` drive alone.
+2. From **v2.4, v2.4.1 or v2.4.2 RC1**, extract the update ZIP. Merge the three folders inside `COPY/` into the radio’s root. This replaces the widget, LED driver, SoliFX and SIM tone, and adds the flight-model tone. Your theme, splash, system sounds and ARM pairs stay in place.
+3. Move any old `main.luac`, `solis.luac` and `SoliFX.luac` next to the updated scripts into your backup. Keep the new `.lua` files. Reapply personal LED settings if needed, safely eject and restart.
+4. Test **SYS → Tools → SoliFX → 08 SIM / Model**, then exit the tool and switch models. Use one full-screen Solis widget per model. Check the [six lights](#check-the-sim-lights).
+
+For **v2.3 or earlier**, follow the full install below. To roll back an update, restore your own backup and remove `SOUNDS/SOLIS/smodel.wav` if the previous version did not have it.
 
 ## Install
 
-1. Download **Solis-V12-v2.4-Community.zip** using the link above or use **Code → Download ZIP**. Extract the archive. Disconnect the aircraft battery and back up the radio, especially existing startup images and sounds.
+1. Download **Solis-V12-v2.4.3-Community.zip** using the link above or use **Code → Download ZIP**. Extract the archive. Disconnect the aircraft battery and back up the radio, especially existing startup images and sounds.
 2. Connect the radio using USB Storage (SD). Merge the contents of `COPY/` into the root of the radio drive. Keep unrelated files. Never replace entire directories. No firmware flash, model files or rebinding required.
 3. Eject and restart. On your chosen model, open **UI Setup → Screen 1**. Choose one full-screen zone, hide the top bar, flight mode, sliders and trims, then select **Setup widgets → Solis**. Use one instance per model.
 4. Set **Cells** to the actual series count. With propellers removed, power the aircraft and use **MDL → Telemetry → Discover new** until the sensors appear. Stop discovery. Verify voltage, attitude and flight mode before use.
@@ -137,7 +160,15 @@ To preserve the stock startup experience, skip IMAGES and SOUNDS/en. For another
 
 ## Development
 
-The Lua files under COPY are the runnable source. Edit them directly. To check SIM light mapping with Lua 5.3, run `lua tests/sim-led.lua` at the repository root. Run `python3 release.py` with Python 3.10+ to validate files and build both archives in dist. For changes, include radio model, firmware version and a simulator or bench test. Leave personal models, binding phrases, coordinates and radio backups out of reports.
+The Lua files under COPY are the runnable source. Edit them directly. Run these checks from the repository root with Lua 5.3 or 5.4 and Python 3.10+.
+
+```sh
+lua tests/sim-led.lua
+lua tests/model-cues.lua
+python3 release.py
+```
+
+The Lua tests use mock inputs. The build checks the WAV files and previews, then writes the full package, update and checksums to `dist/`. See [test notes](CHECKS.txt) for simulator coverage and hardware limitations. For changes, include radio model, firmware version and a simulator or bench test. Leave personal models, binding phrases, coordinates and radio backups out of reports.
 
 ## Credits and licensing
 

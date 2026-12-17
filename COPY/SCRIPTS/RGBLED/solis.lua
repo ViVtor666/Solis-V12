@@ -9,7 +9,7 @@ local function setCFSLedColor(key,r,g,b)
     return rawCFS(key,r,g,b)
   end
 end
--- SOLIS 2.4 | First light. EdgeTX 2.12, HelloRadioSky V12.
+-- SOLIS 2.4.3 | First light. EdgeTX 2.12, HelloRadioSky V12.
 -- Optional independent Special Function: ON / RGB LED / solis / enabled, repeating.
 -- Choose Lua Override for the desired SW1..SW6 OFF and ON colours.
 -- Read-only telemetry. No writes to radio settings, switches or channels.
@@ -37,6 +37,7 @@ local function wave(t,period)
   return .5-.5*cos((t%period)*6.2831853/period)
 end
 local isSim,modelAt=false,nil
+local intro,simAt,prevH,prevY,prevR,prevP,sent
 local function identify(t)
   modelAt=t
   isSim,cells=false,nil
@@ -51,6 +52,7 @@ end
 local function init()
   boot=getTime()
   last,lookup,lastMode,linked,linkAt,armAt,lostAt=nil,nil,nil,nil,nil,nil,nil
+  intro,simAt,prevH,sent=true,nil,nil,nil
   identify(boot)
   auxOK=AUX>=0 and type(setRGBLedColor)=='function' and LED_STRIP_LENGTH==7 and (not BLING_LED_STRIP_LENGTH or BLING_LED_STRIP_LENGTH==1)
   active=false
@@ -128,6 +130,13 @@ local function state(t,d)
   return mode,t-linkAt-125
 end
 -- Each colour is a radial shell: k=0 inner, 1 middle, 2 outer, -1 aux.
+local function dusk(t,n,core)
+    local a=wave(t+93*n,570)
+    if core then return 120+40*a,55+28*a,147+42*a end
+    if n==0 then return 72+54*a,29+20*a,144+45*a end
+    if n==1 then return 46+28*a,21+24*a,132+48*a end
+    return 21+19*a,19+30*a,98+36*a
+end
 local function paint(scene,t,k,cv)
   local core=k<0
   local n=core and 0 or k
@@ -138,13 +147,14 @@ local function paint(scene,t,k,cv)
     local night=core and 1 or 1-.21*k
     local p=sunrise*(1-fall)
     local w=wave(max(0,min(160,a)),160)
-    return 72*night+170*p+10*w, 29*night+109*p+24*w, 144*night+42*w-74*p
+    local r,g,b=72*night+170*p+10*w,29*night+109*p+24*w,144*night+42*w-74*p
+    -- Match the breathing phase on the last frame, including the outer pair.
+    if t<185 then return r,g,b end
+    local x,y,z=dusk(t-275,n,core)
+    local q=smooth((t-185)/90)
+    return r+q*(x-r),g+q*(y-g),b+q*(z-b)
   elseif scene=='night' then
-    local a=wave(t+93*n,570)
-    if core then return 120+40*a,55+28*a,147+42*a end
-    if n==0 then return 72+54*a,29+20*a,144+45*a end
-    if n==1 then return 46+28*a,21+24*a,132+48*a end
-    return 21+19*a,19+30*a,98+36*a
+    return dusk(t,n,core)
   elseif scene=='link' then
     local a=t-14*n
     local p=smooth(a/40)
@@ -186,27 +196,60 @@ local function scale(v)
   return floor(.5+min(255,max(0,v*gain)))
 end
 -- Afterglow. SW1-3 warm, SW4-6 cool, paired across the speaker.
+local function sweep(age,n,x,g,z)
+  local a=age-15*n
+  local mix=.16+.84*smooth((a-26)/59)
+  local pulse=smooth(a/22)*(1-smooth((a-22)/46))
+  local edge=1-.2*n
+  return scale(x*mix+(1-mix)*(32*edge+218*pulse)),
+         scale(g*mix+(1-mix)*(20*edge+155*pulse)),
+         scale(z*mix+(1-mix)*(92*edge+73*pulse))
+end
 local function practice(t)
   if not model.getModule or (getRSSI and getRSSI()>0) then return false end
   local a,b=model.getModule(0),model.getModule(1)
   if not a or not b or a.Type~=0 or b.Type~=0 then return false end
-  local h=unit(((getValue('thr') or 0)+1024)/2048)
-  local y=unit(((getValue('rud') or 0)+1024)/2048)*2-1
-  local r=unit(((getValue('ail') or 0)+1024)/2048)*2-1
-  local p=unit(((getValue('ele') or 0)+1024)/2048)*2-1
+  -- First visible frame owns the sweep. Time spent on the splash is excluded.
+  -- No cut to an unrelated palette while the sticks initialize.
+  local h,y,r,p=getValue('thr'),getValue('rud'),getValue('ail'),getValue('ele')
+  if type(h)~='number' or type(y)~='number' or type(r)~='number' or type(p)~='number' then return true end
+  if not simAt then simAt=t end
+  local age=t-simAt
+  local abs=math.abs
+  local moving=not prevH or abs(h-prevH)>=8 or abs(y-prevY)>=8 or abs(r-prevR)>=8 or abs(p-prevP)>=8
+  if intro and age>=115 then intro=false; sent=nil end
+  if not intro and not moving and sent and t-sent<10 then return true end
+  if moving then prevH,prevY,prevR,prevP=h,y,r,p end
+  sent=t
+  h=unit((prevH+1024)/2048)
+  y=unit((prevY+1024)/2048)*2-1
+  r=unit((prevR+1024)/2048)*2-1
+  p=unit((prevP+1024)/2048)*2-1
   -- Front view SW1 -> SW2 -> SW3. One shared hue and breathing envelope.
   -- Throttle lifts all three without clipping the moving yaw highlight.
-  local base=.08+.06*wave(t,170)+.24*h
+  local breath=wave(t,170)
+  local base=.08+.06*breath+.24*h
   local green=92+43*h
+  -- One ice-blue colour across SW4..6. Both pitch directions have the
+  -- same envelope. Fade idle breathing out as pitch takes over.
+  local pitch=math.abs(p)
+  local rightBase=.12+.09*breath*(1-pitch)+.24*pitch
+  -- The first pulse travels from the speaker to the grips. Fold it into
+  -- the actual stick field, so the destination is always the live position.
   for k=0,2 do
-    local w=wave(t-18*k,170)
     local l=base+.62*max(0,1-math.abs(y+1-k))
-    local q=unit(.12+.09*w+.68*max(0,1-math.abs(r+1-k))+.24*math.abs(p))
-    setCFSLedColor(ORDER[1+k],scale(255*l),scale(green*l),scale(119*l))
-    setCFSLedColor(ORDER[4+k],scale((80-23*k)*q),scale((139+34*k+44*p)*q),scale(255*q))
+    local q=rightBase+.64*max(0,1-math.abs(r+1-k))
+    local lr,lg,lb,rr,rg,rb=255*l,green*l,119*l,57*q,173*q,255*q
+    if intro then
+      setCFSLedColor(ORDER[1+k],sweep(age,2-k,lr,lg,lb))
+      setCFSLedColor(ORDER[4+k],sweep(age,k,rr,rg,rb))
+    else
+      setCFSLedColor(ORDER[1+k],scale(lr),scale(lg),scale(lb))
+      setCFSLedColor(ORDER[4+k],scale(rr),scale(rg),scale(rb))
+    end
   end
   if auxOK then
-    local l=.42+.44*h+.1*wave(t,170)
+    local l=.42+.44*h+.1*breath
     setRGBLedColor(AUX,scale((169-84*r)*l),scale((99+42*r+36*h)*l),scale((200+47*r)*l))
   end
   applyRGBLedColors()
@@ -217,6 +260,7 @@ local function frame(d)
   if not applyRGBLedColors or not (rawCFS or (setRGBLedColor and LED_STRIP_LENGTH==7)) then return end
   local t=d and d.now or getTime()
   if not boot or t<boot or (last and t<last) then init() end
+  if not last then boot=t end
   if last and t-last<5 then return end
   if last and t-last>100 then lastMode=nil armAt=nil end
   last=t
@@ -227,7 +271,10 @@ local function frame(d)
     active=true
     return
   end
+  if simAt then intro=false; boot=t-275; simAt=nil end
+  prevH,sent=nil,nil
   local scene,age,cv=state(t,d)
+  if linked or lostAt or t-boot>=275 then intro=false end
   if auxOK then
     local r,g,b=paint(scene,age,-1,cv)
     setRGBLedColor(AUX,scale(r),scale(g),scale(b))
@@ -247,6 +294,7 @@ local function background()
     if auxOK then setRGBLedColor(AUX,0,0,0) end
     applyRGBLedColors()
     active=false
+    sent,prevH=nil,nil
   end
 end
 local function run() frame(nil) end
