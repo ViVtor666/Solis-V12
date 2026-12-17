@@ -4,13 +4,88 @@
 
 [**Download Solis v2.3 for V12 Max · 下載安裝包**](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-V12-v2.3-Community.zip) · [SHA-256](https://github.com/ViVtor666/Solis-V12/blob/main/downloads/SHA256SUMS)
 
-| Flight | Afterglow SIM | No telemetry |
+Solis brings a sunset attitude display, an animated stick monitor and a set of original sounds to the HelloRadioSky V12 Max. It runs as an EdgeTX widget. Your existing model, mixes and receiver binding stay in place.
+
+[Install](#install) · [Flight](#flight-dashboard) · [Alerts](#alerts-and-signal-loss) · [Simulator](#afterglow-sim) · [Audio and LEDs](#audio-and-leds) · [Bench checks](#check-on-the-bench)
+
+| Flight | Afterglow SIM | Offline |
 | :---: | :---: | :---: |
-| ![Flight attitude, cell voltage and link](Preview/flight.png) | ![Stick monitor and city](Preview/sim.png) | ![Disconnected night view](Preview/bare.png) |
+| ![Seeker 3 banked right at sunset](Preview/flight.png) | ![Mode 2 sticks over the runway](Preview/sim.png) | ![Night landscape with TELEM LOST](Preview/bare.png) |
 
-Solis puts attitude, pack voltage, link quality and flight mode on one screen. The simulator view shows both sticks over an animated runway. [Listen to the 12-second sound set](Preview/Chimes.wav) or [compare five ARM and DISARM pairs](Preview/Pairs.wav).
+**Compatibility** · 320 × 240 color screen, Betaflight and ExpressLRS 3.x telemetry. Screenshots show simulated inputs in EdgeTX Companion 2.12.6 for V12. Physical LED mapping, speaker timing and firmware support can vary. Independent community project.
 
-**Target** · HelloRadioSky V12 Max, EdgeTX color LCD, Betaflight and ExpressLRS 3.x telemetry. Tested in the EdgeTX Companion 2.12.6 V12 simulator. Physical LED mapping, speaker timing and manufacturer firmware support need verification on your radio. Independent community project.
+## Flight dashboard
+
+| Air65 · 1S | Seeker 3 · 4S | Titan X5 · 6S |
+| :---: | :---: | :---: |
+| ![3.7 V, disarmed in Angle mode](Preview/air.png) | ![15.4 V, armed and level in Air mode](Preview/level.png) | ![20.8 V with low battery and low link warnings](Preview/warn.png) |
+
+- **Left** — Pack voltage, average volts per cell, consumed mAh and current when available. Set `Cells` to the pack you fly. For the Seeker 3 above, 15.4 V ÷ 4 gives 3.85 V per cell. The **TX** percentage at the top estimates the radio’s own battery.
+- **Center** — The gold wings stay fixed while the horizon moves. The pitch ladder and bank scale show orientation. The status strip below shows arming state and flight mode when the flight controller reports them.
+- **Right** — LQ shows packet reception, SNR shows signal relative to noise, and RSSI shows received power in dBm. These describe the control link. DJI video quality is separate.
+- **Footer** — RF packet rate, yaw rate and transmitter power. Missing values appear as dashes.
+
+### Match the camera angle
+
+| Level · camera 0° | Level · camera +25° | Nose down 25° · camera +25° |
+| :---: | :---: | :---: |
+| ![Horizon centered on gold wings](Preview/level.png) | ![Horizon below the center with camera tilt applied](Preview/tilt.png) | ![Horizon centered while body pitch reads minus 25 degrees](Preview/tilteq.png) |
+
+Set `CamTilt` to the upward angle of your camera mount, from 0° to 60°. In the middle image the quad is level, but the camera looks up. Pitch down by the same amount and the horizon returns to center. **P** and **R** keep showing airframe pitch and roll. Solis does not read the mount angle from the camera.
+
+| Left bank · 30° | Nose up · 20° | Right bank · 30° |
+| :---: | :---: | :---: |
+| ![Left bank raises the left edge of the horizon](Preview/left.png) | ![Nose-up attitude moves the horizon down](Preview/up.png) | ![Right bank raises the right edge of the horizon](Preview/right.png) |
+
+Turn on `Still` to freeze decorative motion while keeping attitude, values and alerts live.
+
+## Alerts and signal loss
+
+| Critical alerts | ATT LOST | TELEM LOST |
+| :---: | :---: | :---: |
+| ![Simulated failsafe with 3.25 V per cell and 34 percent LQ](Preview/crit.png) | ![Attitude missing while battery and link readings remain](Preview/att.png) | ![No live link data and no artificial horizon](Preview/bare.png) |
+
+**ATT LOST** means the widget lacks usable attitude data. Other telemetry may still arrive. **TELEM LOST** means the widget no longer sees an active telemetry link. The night scene is decorative in both cases. **ARM --** means unknown. A failsafe indication alone cannot confirm GPS rescue.
+
+| Alert | Default behavior | Setting |
+| --- | --- | --- |
+| Battery color | Amber at or below 3.50 V, red at or below 3.30 V per cell | `VWarn` 350 · `VCrit` 330 |
+| LOW LINK | Amber at or below 70% LQ, red at or below 40% | `LQWarn` · `LQCrit` |
+| Battery sound | Three beeps once after more than two continuous seconds below 3.40 V per cell | `BatAlarm` |
+
+A brief voltage sag can turn the battery amber without sounding the alarm. The timer resets if voltage recovers to 3.40 V or telemetry goes stale. After the beeps, allow at least five seconds without a valid voltage reading between packs, or reload the widget to reset the alert. Solis sees the pack average and cannot identify the weakest cell. If auto-detection shows **SET CELLS**, enter the series count manually to enable cell alerts.
+
+## Afterglow SIM
+
+| Low throttle · 8% | Stick movement · 92% |
+| :---: | :---: |
+| ![Centered steering with low throttle at the runway](Preview/sim.png) | ![Both stick trails, throttle arc and numeric axis inputs](Preview/sim-turn.png) |
+
+The left pad tracks yaw and throttle. The right tracks roll and pitch. Trails show recent stick movement, the center dial shows throttle, and the clock tracks the session. The skyline responds to local inputs, so game rates and dead zones can make the aircraft behave differently.
+
+**To enter SIM**, select a model named exactly `SIM` with both RF modules off, no active link and LampTest off. Solis stays on the flight page if it cannot verify the RF state. Selecting USB Joystick (HID) alone will not switch views. [Set up a separate SIM model](#check-on-the-bench).
+
+## Audio and LEDs
+
+[Listen to Light Echo · 12 seconds](Preview/Chimes.wav) · [Compare all five ARM and DISARM pairs](Preview/Pairs.wav)
+
+| SoliFX · ARM pairs | SoliFX · alerts | SoliLED · diagnostics |
+| :---: | :---: | :---: |
+| ![Ceramic, Boost, Arcade, Ratchet and Orbit](Preview/FXcheck.png) | ![Low battery selected for preview](Preview/BatteryCheck.png) | ![Six switch positions and V12 logo output test](Preview/LEDcheck.png) |
+
+With the aircraft powered off, open **SYS → Tools** on the radio.
+
+- **SoliFX** — Turn the wheel to choose a cue and press to play. Slots 01–05 preview paired sounds. Slots 06–10 cover low voltage, link events, SIM, startup and shutdown. Previewing leaves your saved `SoundSet` unchanged.
+- **Flight sounds** — Set `SoundSet` to 1 Ceramic, 2 Boost, 3 Arcade, 4 Ratchet or 5 Orbit. ARM and DISARM follow recognized transitions in fresh flight-mode telemetry. Flipping a switch alone does not trigger them. `LinkSnd` enables connection cues. `NoChime` silences widget cues while leaving `BatAlarm` independent.
+- **SoliLED** — Check the six switches and center logo. The startup sweep moves from the inner pair outward. In SIM the left three lights follow throttle and yaw, while the right three follow roll and pitch. A successful software test means the firmware accepted a command. Check the actual lights too.
+
+### Startup and shutdown
+
+| Sunrise · startup | Twilight · shutdown |
+| :---: | :---: |
+| ![Solis startup artwork](COPY/IMAGES/splash.png) | ![Solis shutdown artwork](COPY/IMAGES/shutdown.png) |
+
+The community artwork has no personal signature. Choose the optional system theme under **SYS → Themes → Solis**. The dashboard also works with your current theme.
 
 ## Install
 
