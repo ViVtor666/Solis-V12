@@ -1,4 +1,4 @@
--- SOLIS / 2.4.3   EdgeTX 320 x 240   Betaflight + ExpressLRS 3.x
+-- SOLIS / 2.4.4   EdgeTX 320 x 240   Betaflight + ExpressLRS 3.x
 -- Derived from V12FlightTest 1.1 by Lucas Weakley (MIT). See LICENSE.txt.
 -- Rendered at native resolution. No changes to model, outputs or radio settings.
 local NAME = "Solis"
@@ -17,6 +17,7 @@ local options = {
   { "SoundSet", VALUE, 1, 1, 5 },    -- paired ARM + DISARM
   { "NoLED", BOOL, 0 },              -- disable auto lights when using a separate driver
   { "RawPitch", BOOL, 0 },          -- only for sensors reporting nose-up positive
+  { "ArmCH", VALUE, 0, -1, 16 },        -- 0 = CH5, -1 = no local stick hint, otherwise channel number
 }
 
 
@@ -142,7 +143,7 @@ local function entry(w,d,sim)
   if not w.modelKey or w.modelKey==shownModel then return end
   shownModel=w.modelKey
   local quiet=opt(w,"NoChime",0)
-  if quiet==true or quiet==1 or d.test or d.fs or d.armed or d.low>0 or d.batt>0 then return end
+  if quiet==true or quiet==1 or d.test or d.fs or d.blocked or d.thrHigh or d.armed or d.low>0 or d.batt>0 then return end
   if sim then chime(w,"ssim")
   elseif d.name~="SIM" then chime(w,"smodel") end
 end
@@ -255,6 +256,16 @@ local function resolve(w,now)
       if f and f.id and f.id>0 then w.ids[key]=f.id break end
     end
   end
+  -- Local controls only supplement an explicitly disarmed flight mode.
+  local ch=opt(w,"ArmCH",0)
+  w.ids.armOut,w.ids.throttle=nil,nil
+  if ch>=0 and ch<=16 then
+    local a=getFieldInfo("ch"..(ch==0 and 5 or ch))
+    local h=getFieldInfo("thr")
+    if a and a.id and a.id>0 and h and h.id and h.id>0 then
+      w.ids.armOut,w.ids.throttle=a.id,h.id
+    end
+  end
   w.resolved=now
 end
 local function read(w,key)
@@ -288,18 +299,53 @@ local function countCells(v,set,last)
   return n>0 and n or -1
 end
 local modes={ANGL="ANGLE",STAB="ANGLE",HOR="HORIZON",HRZN="HORIZON",AIR="AIR MODE",
-  RTH="RTH",ALTH="ALT HOLD",POSH="POS HOLD",ACRO="ACRO",WAIT="WAIT"}
+  RTH="RTH",ALTH="ALT HOLD",POSH="POS HOLD",ACRO="ACRO",WAIT="WAIT",
+  MANU="MANU",PASS="PASS",CHIR="CHIR",PHFL="PHFL"}
+local function decodeFM(fm)
+  if type(fm)~="string" then return nil end
+  local raw=string.upper(string.match(fm,"^%s*(.-)%s*$"))
+  -- The exclamation marks inside !FS! are part of the name. Optional
+  -- disarm markers can follow it when the FAILSAFE switch is active.
+  if string.match(raw,"^!FS![*!?]?$") or string.match(raw,"^FS[*!?]?$")
+      or string.match(raw,"^FAILSAFE[*!?]?$") then return "FS" end
+  local name,suffix=string.match(raw,"^([A-Z]+)([*!?]?)$")
+  if name and modes[name] then return name,suffix end
+end
 local function flight(fm)
-  if type(fm)~="string" then return "--",nil,false end
-  local raw=string.gsub(string.upper(fm),"%s+","")
-  local name=string.gsub(raw,"[*!?]","")
-  -- Betaflight: !FS! is failsafe. ANGL! instead means arming is inhibited.
-  if name=="FS" or name=="FAILSAFE" then return "FAILSAFE",nil,true end
-  if name=="" or name=="--" or name=="----" then return "--",nil,false end
-  local armed
-  if name=="WAIT" or string.find(raw,"[*!?]$") then armed=false
-  elseif modes[name] or name=="PASS" or name=="CHIR" or name=="PHFL" then armed=true end
-  return modes[name] or string.sub(name,1,10),armed,false
+  local name,suffix=decodeFM(fm)
+  if name=="FS" then return "FAILSAFE",nil,true,false,false end
+  if not name then return "--",nil,false,false,false end
+  return modes[name],name~="WAIT" and suffix=="",false,suffix=="!",suffix=="?"
+end
+
+-- A stick position is not a Betaflight arming-disable reason. Treat it only
+-- as an advisory. Never infer ARM, failsafe or an FC threshold from a mix.
+local function stickHint(w,d,now)
+  local previous=d.thrHigh
+  d.thrHigh=false
+  if d.test or d.lost or d.armed~=false or not w.ids.armOut
+      or (d.lastTime and (now<d.lastTime or now-d.lastTime>50)) then
+    w.armHigh,w.highAt=nil,nil
+    return
+  end
+  local arm=getValue(w.ids.armOut)
+  local thr=getValue(w.ids.throttle)
+  if type(arm)~="number" or type(thr)~="number" then
+    w.armHigh,w.highAt=nil,nil
+    return
+  end
+  local high=arm>0
+  if not high or thr<=-922 then
+    w.highAt=nil
+  else
+    if w.armHigh==false then w.highAt=now end
+    -- Older firmware sends * even when blocked. Require an observed
+    -- low-to-high request with elevated throttle and a settling interval.
+    if d.fmFresh then
+      d.thrHigh=d.blocked or (not d.noRescue and w.highAt~=nil and now-w.highAt>=30)
+    elseif previous then d.thrHigh=true end
+  end
+  w.armHigh=high
 end
 -- Auto drive only when no existing enabled per-model solis/locate row owns it.
 -- No modification of model, RF, switch settings or mixing.
@@ -349,6 +395,7 @@ local function update(w,options)
   ledsOff(w)
   w.options=options
   w.resolved=nil
+  w.armHigh,w.highAt,w.d.thrHigh=nil,nil,false
   w.cells,w.noPack=0,nil
   resetTiming(w)
   prepare(w)
@@ -412,10 +459,12 @@ local function poll(w,now)
     fm,w.fmAt=nil,nil
   end
   if fm~=w.lastFM or not w.mode then
-    w.mode,w.armed,w.fs=flight(fm)
+    w.mode,w.armed,w.fs,w.blocked,w.noRescue=flight(fm)
     w.lastFM=fm
   end
   d.mode,d.armed,d.fs=w.mode,w.armed,w.fs
+  d.blocked,d.noRescue=w.blocked,w.noRescue
+  stickHint(w,d,now)
   local p,pf,r,rf,y,fresh,v,vfresh
   if up then
     p,pf=num(w,"pitch")
@@ -479,7 +528,8 @@ local function poll(w,now)
     d.cells=w.cells>0 and w.cells or 4
     d.v,d.mah=d.cv*d.cells,9999
     d.lq,d.snr,d.rssi,d.batt,d.low=0,-20,-130,2,2
-    d.mode,d.fs,d.armed,d.lost="AIR MODE",true,true,true
+    d.mode,d.fs,d.armed,d.lost="FAILSAFE",true,nil,true
+    d.blocked,d.noRescue=false,false
     d.name="LAMP TEST"
   end
   -- Animate only a confirmed, recent DISARMED -> ARMED transition.
@@ -1006,13 +1056,18 @@ local function lamps(d)
   elseif d.batt>0 then
     alert(d,5,170,d.batt==2 and "CRITICAL BAT" or "LOW BAT","bolt",d.batt)
   else status(5,170,"BATTERY","bolt",d.cv and C.green or C.dim,d.cv and C.greenBg or C.panel) end
-  if d.armed then armLamp(d)
+  if d.test then status(110,170,"TEST",nil,C.amber,C.amberBg)
+  elseif d.armed then armLamp(d)
+  elseif d.blocked then status(110,170,"ARM BLOCK","lock",C.amber,C.amberBg)
   elseif d.armed==nil then status(110,170,"ARM --",nil,C.muted,C.panel)
   else status(110,170,"DISARMED","lock",C.text,C.panel) end
   if d.fs then status(215,170,"FAILSAFE","alert",C.red,C.redBg)
   elseif d.mode=="--" then status(215,170,"MODE --","flight",C.dim,C.panel)
   else status(215,170,words[d.mode] and d.mode or bounded(d.mode,94),"flight",C.purple,C.indigo) end
-  alert(d,5,196,"FAILSAFE","shield",d.fs and 2 or 0)
+  if d.fs then alert(d,5,196,"FAILSAFE","shield",2)
+  elseif d.thrHigh then alert(d,5,196,"THR HIGH","alert",1)
+  elseif d.noRescue then status(5,196,"NO RESCUE","alert",C.amber,C.amberBg)
+  else status(5,196,"FAILSAFE","shield",C.dim) end
   alert(d,110,196,"LOW LINK","signal",d.low)
   alert(d,215,196,"TELEM LOST","radio",d.lost and 2 or 0)
 end

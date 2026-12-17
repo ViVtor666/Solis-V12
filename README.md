@@ -1,23 +1,54 @@
 # Solis for V12 Max
 
-**A 320 × 240 FPV dashboard for EdgeTX** · v2.4.3 First Light · [繁體中文安裝指南](START-HERE.txt)
+**A 320 × 240 FPV dashboard for EdgeTX** · v2.4.4 · [繁體中文安裝指南](START-HERE.txt)
 
 | Choose your download | Package | Instructions |
 | --- | --- | --- |
-| First install or v2.3 and earlier · 完整版 | [**Solis v2.4.3 Community**](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-V12-v2.4.3-Community.zip) | [Install](#install) |
-| v2.4, v2.4.1 or v2.4.2 RC1 · 增量更新 | [**Update to v2.4.3**](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-V12-v2.4-to-v2.4.3.zip) | [Upgrade](#upgrade) |
+| First install or v2.3 and earlier · 完整版 | [**Solis v2.4.4 Community**](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-V12-v2.4.4-Community.zip) | [Install](#install) |
+| v2.4 through v2.4.3 · 增量更新 | [**Update to v2.4.4**](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-V12-v2.4-to-v2.4.4.zip) | [Upgrade](#upgrade) |
 
 [SHA-256 checksums](https://github.com/ViVtor666/Solis-V12/blob/main/downloads/SHA256SUMS) · [Earlier downloads](https://github.com/ViVtor666/Solis-V12/tree/main/downloads) · [Watch the 7-second preview](Preview/FirstLight.mp4) · [Hear both entry sounds](Preview/ModelTones.wav)
 
 Solis brings a sunset attitude display, an animated stick monitor and a set of original sounds to the HelloRadioSky V12 Max. It runs as an EdgeTX widget. Your existing model, mixes and receiver binding stay in place.
 
-[Install](#install) · [Flight](#flight-dashboard) · [Alerts](#alerts-and-signal-loss) · [Simulator](#afterglow-sim) · [Audio and LEDs](#audio-and-leds) · [Bench checks](#check-on-the-bench)
+[Install](#install) · [Arming](#arming-and-failsafe) · [Flight](#flight-dashboard) · [Alerts](#alerts-and-signal-loss) · [Simulator](#afterglow-sim) · [Audio and LEDs](#audio-and-leds) · [Bench checks](#check-on-the-bench)
 
 | Flight | Afterglow SIM | Offline |
 | :---: | :---: | :---: |
 | ![Seeker 3 banked right at sunset](Preview/flight.png) | ![Mode 2 sticks over the runway](Preview/sim.png) | ![Night landscape with TELEM LOST](Preview/bare.png) |
 
 **Compatibility** · 320 × 240 color screen, Betaflight and ExpressLRS 3.x telemetry. Screenshots show simulated inputs in EdgeTX Companion 2.12.6 for V12. Physical LED mapping, speaker timing and firmware support can vary. Independent community project.
+
+## Arming and failsafe
+
+**New in v2.4.4** · The center tile shows whether Betaflight reports an arming block. The lower left tile adds context. These V12 simulator captures use injected flight modes and stick positions.
+
+| Flight controller blocks arming | ARM requested with throttle raised | Flight controller reports failsafe |
+| :---: | :---: | :---: |
+| ![Amber ARM BLOCK with normal throttle](Preview/ArmBlock.png) | ![ARM BLOCK and THR HIGH](Preview/ThrHigh.png) | ![Red FAILSAFE and unknown arm state](Preview/Failsafe.png) |
+| **Legacy disarm indication** | **GPS Rescue unavailable** | **Return mode** |
+| ![Legacy STAB* and a local high throttle hint](Preview/Legacy.png) | ![Amber NO RESCUE](Preview/RescueOff.png) | ![RTH mode reported while armed](Preview/GPSRescue.png) |
+
+| What the radio receives | What Solis shows |
+| --- | --- |
+| A recognized disarmed mode ending in `!`, such as `ANGL!` | **ARM BLOCK**. The flight controller can report this even before an ARM attempt. Check the goggles’ Betaflight OSD Warnings for the specific cause. |
+| Disarmed mode, ARM channel high and throttle above roughly 5% of stick travel | **THR HIGH** is a local check. With `!` it can appear immediately. With legacy `*`, Solis first needs to see an ARM rising edge with raised throttle and at least 0.30 s still disarmed. |
+| `!FS!`, `!FS!*`, `!FS!!` or `!FS!?` | **FAILSAFE** and **ARM --**. A configured failsafe switch can also send this message on the ground. The message alone does not identify the procedure or motor state. |
+| `AIR?` or another supported mode with `?` | **NO RESCUE**. Betaflight reports GPS Rescue unavailable. |
+| `RTH` | **RTH**. A manual return and automatic GPS Rescue can produce the same text. |
+| Low link quality, missing telemetry or unrecognized FM | **LOW LINK**, **TELEM LOST** or **MODE --**, respectively. None confirms failsafe. |
+
+**If ARM is refused on the ground**, turn ARM off first, then lower the throttle and check the OSD. A high throttle channel, a USB configuration session, an unmet prearm condition or another interlock can block arming. The radio cannot read Betaflight’s exact `min_check` or the flags from FM.
+
+**ArmCH** defaults to **0** for CH5 / AUX1. Choose 1–16 for another active-high ARM channel or **−1** to disable the local hint. The hint assumes a conventional low-to-high throttle stick and checks the radio’s output against its midpoint. It cannot account for custom curves, interlocks or reversed inputs. It never changes a channel, arms the aircraft or triggers the ARM sound.
+
+**Signal loss** can interrupt telemetry before any failsafe message arrives. Brief Stage 1 loss may leave the mode unchanged. Drop, Land and Kill can produce the same `!FS!` text if the return link survives. Solis holds the previous FM for up to 0.90 s after the last fresh read only while the sensor remains valid and the link stays up. Missing or invalid FM clears the indication. Keep radio and flight controller warnings enabled.
+
+**Lights** · Amber near the speaker accompanies an arming block or widget throttle hint. Amber at the outer ends indicates unavailable rescue. Link and battery warnings take priority over amber advisories. A confirmed failsafe takes priority over both. The standalone RGB LED special function reads FM independently and does not check the sticks.
+
+**Bench preview** · With the aircraft powered off, assign an unused source to `LampTest` and activate it. Look for **TEST** and red **FAILSAFE**. The widget also tests its own LED output if enabled. Clear the assignment afterwards. This tests the display only. Never trigger a real failsafe in flight to check the widget.
+
+References · [Betaflight 2025.12.5 CRSF messages](https://github.com/betaflight/betaflight/blob/2025.12.5/src/main/telemetry/crsf.c#L450-L488) · [4.5.3 legacy messages](https://github.com/betaflight/betaflight/blob/4.5.3/src/main/telemetry/crsf.c#L378-L408) · [Failsafe procedures](https://github.com/betaflight/betaflight/blob/2025.12.5/src/main/flight/failsafe.c#L260-L338) · [Arming checks](https://betaflight.com/docs/wiki/guides/current/Arming-Sequence-And-Safety)
 
 ## First Light · v2.4.3
 
@@ -29,7 +60,7 @@ Choose a model and listen for two notes. Two rising notes identify SIM. Two fall
 
 - **SIM lights** start at the speaker and sweep outward over about 1.15 seconds, blending into the live sticks. Equal pitch deflections up and down now give the same brightness at a fixed roll and animation phase. Idle updates are limited to 10 Hz after the sweep.
 - **Flight lights** show a 2.75-second sunrise when the aircraft is offline. Live telemetry takes priority. The [video](Preview/FirstLight.mp4) visualizes the six LED outputs from the V12 simulator.
-- **Audio** skips the entry cue while armed, in failsafe or when a battery, link or lamp-test warning is active. Set `NoChime` to silence the widget’s entry and event sounds. The separate battery alarm still follows `BatAlarm`. The Ceramic ARM sound and Light Echo startup melody are unchanged.
+- **Audio** skips the entry cue while armed, during an arming block, high throttle advisory or failsafe, or when a battery, link or lamp-test warning is active. Set `NoChime` to silence the widget’s entry and event sounds. The separate battery alarm still follows `BatAlarm`. The Ceramic ARM sound and Light Echo startup melody are unchanged.
 
 > [!IMPORTANT]
 > **Known issue · startup LEDs** — The six keys may flash red or purple during the EdgeTX splash or a startup warning, before Solis controls them. This has been observed on a V12 Max with EdgeTX 2.12.6. Setting both colors to black did **not** reliably stop it. [How to adjust the colors](#startup-leds)
@@ -124,7 +155,7 @@ Some radios may only show the power icon. Check the exact file path, eject USB a
 ## Upgrade
 
 1. Disconnect the aircraft battery. Back up the radio files and any edits to `BRIGHT` or `CELLS` in the LED script. Use **USB Storage (SD)**. Leave the `EDGETX_UF2` drive alone.
-2. From **v2.4, v2.4.1 or v2.4.2 RC1**, extract the update ZIP. Merge the three folders inside `COPY/` into the radio’s root. This replaces the widget, LED driver, SoliFX and SIM tone, and adds the flight-model tone. Your theme, splash, system sounds and ARM pairs stay in place.
+2. From **v2.4 through v2.4.3**, extract the update ZIP. Merge the three folders inside `COPY/` into the radio’s root. The update includes the widget, LED driver, SoliFX and both entry tones. From v2.4.3 only `WIDGETS/Solis/main.lua` and `SCRIPTS/RGBLED/solis.lua` have changed on the radio. Your theme, splash, system sounds and ARM pairs stay in place.
 3. Move any old `main.luac`, `solis.luac` and `SoliFX.luac` next to the updated scripts into your backup. Keep the new `.lua` files. Reapply personal LED settings if needed, safely eject and restart.
 4. Test **SYS → Tools → SoliFX → 08 SIM / Model**, then exit the tool and switch models. Use one full-screen Solis widget per model. Check the [six lights](#check-the-sim-lights).
 
@@ -132,7 +163,7 @@ For **v2.3 or earlier**, follow the full install below. To roll back an update, 
 
 ## Install
 
-1. Download **Solis-V12-v2.4.3-Community.zip** using the link above or use **Code → Download ZIP**. Extract the archive. Disconnect the aircraft battery and back up the radio, especially existing startup images and sounds.
+1. Download **Solis-V12-v2.4.4-Community.zip** using the link above or use **Code → Download ZIP**. Extract the archive. Disconnect the aircraft battery and back up the radio, especially existing startup images and sounds.
 2. Connect the radio using USB Storage (SD). Merge the contents of `COPY/` into the root of the radio drive. Keep unrelated files. Never replace entire directories. No firmware flash, model files or rebinding required.
 3. Eject and restart. On your chosen model, open **UI Setup → Screen 1**. Choose one full-screen zone, hide the top bar, flight mode, sliders and trims, then select **Setup widgets → Solis**. Use one instance per model.
 4. Set **Cells** to the actual series count. With propellers removed, power the aircraft and use **MDL → Telemetry → Discover new** until the sensors appear. Stop discovery. Verify voltage, attitude and flight mode before use.
@@ -165,6 +196,7 @@ The Lua files under COPY are the runnable source. Edit them directly. Run these 
 ```sh
 lua tests/sim-led.lua
 lua tests/model-cues.lua
+lua tests/failsafe.lua
 python3 release.py
 ```
 

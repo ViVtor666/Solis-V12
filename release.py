@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-VERSION = "2.4.3"
+VERSION = "2.4.4"
 UPDATE = (
     "COPY/WIDGETS/Solis/main.lua",
     "COPY/WIDGETS/Solis/LICENSE.txt",
@@ -41,6 +41,9 @@ def validate():
                  "COPY/SCRIPTS/RGBLED/locate.lua", "COPY/THEMES/Solis/theme.yml",
                  "Preview/FirstLight.mp4", "Preview/ModelTones.png"):
         check((ROOT / path).is_file(), path)
+    for name in ("ThrHigh", "ArmBlock", "Failsafe", "RescueOff", "GPSRescue", "Legacy"):
+        image = (ROOT / "Preview" / (name + ".png")).read_bytes()
+        check(image[:8] == b"\x89PNG\r\n\x1a\n" and image[16:24] == bytes.fromhex("00000140000000f0"), name)
     for name in ("shutdown", "splash"):
         img = (sd / "IMAGES" / (name + ".png")).read_bytes()
         check(img[:8] == b"\x89PNG\r\n\x1a\n" and img[16:24] == bytes.fromhex("00000140000000f0"), name)

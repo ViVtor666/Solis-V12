@@ -9,7 +9,7 @@ local function setCFSLedColor(key,r,g,b)
     return rawCFS(key,r,g,b)
   end
 end
--- SOLIS 2.4.3 | First light. EdgeTX 2.12, HelloRadioSky V12.
+-- SOLIS 2.4.4 | First light. EdgeTX 2.12, HelloRadioSky V12.
 -- Optional independent Special Function: ON / RGB LED / solis / enabled, repeating.
 -- Choose Lua Override for the desired SW1..SW6 OFF and ON colours.
 -- Read-only telemetry. No writes to radio settings, switches or channels.
@@ -37,6 +37,7 @@ local function wave(t,period)
   return .5-.5*cos((t%period)*6.2831853/period)
 end
 local isSim,modelAt=false,nil
+local warning,warningAt
 local intro,simAt,prevH,prevY,prevR,prevP,sent
 local function identify(t)
   modelAt=t
@@ -51,6 +52,7 @@ local function identify(t)
 end
 local function init()
   boot=getTime()
+  warning,warningAt=nil,nil
   last,lookup,lastMode,linked,linkAt,armAt,lostAt=nil,nil,nil,nil,nil,nil,nil
   intro,simAt,prevH,sent=true,nil,nil,nil
   identify(boot)
@@ -69,27 +71,52 @@ local function read(i)
   if id and id>0 then
     if getSourceValue then
       local v,valid,fresh=getSourceValue(id)
-      if valid~=false and (i==1 or fresh~=false) then return v end
+      if valid~=false and (i~=3 or fresh~=false) then return v,fresh end
     else return getValue(id) end
   end
   return nil
 end
+-- Same recognized Betaflight tokens as the dashboard. Standalone mode
+-- reads only FM, without the widget's optional transmitter-stick hint.
+local modes={ANGL="ANGLE",STAB="ANGLE",HOR="HORIZON",HRZN="HORIZON",AIR="AIR MODE",
+  RTH="RTH",ALTH="ALT HOLD",POSH="POS HOLD",ACRO="ACRO",WAIT="WAIT",
+  MANU="MANU",PASS="PASS",CHIR="CHIR",PHFL="PHFL"}
+local function decodeFM(fm)
+  if type(fm)~="string" then return nil end
+  local raw=string.upper(string.match(fm,"^%s*(.-)%s*$"))
+  -- The exclamation marks inside !FS! are part of the name. Optional
+  -- disarm markers can follow it when the FAILSAFE switch is active.
+  if string.match(raw,"^!FS![*!?]?$") or string.match(raw,"^FS[*!?]?$")
+      or string.match(raw,"^FAILSAFE[*!?]?$") then return "FS" end
+  local name,suffix=string.match(raw,"^([A-Z]+)([*!?]?)$")
+  if name and modes[name] then return name,suffix end
+end
+local cachedFM,cachedState
 local function classify(fm)
   if type(fm)~='string' then return 'unknown' end
-  if fm=='!FS!' or fm=='!FS!*' or fm=='FS' or fm=='FAILSAFE' then return 'fs' end
-  if string.find(fm,'[*!?]$') or fm=='WAIT' then return 'ready' end
-  if fm=='ACRO' or fm=='AIR' or fm=='ANGL' or fm=='STAB' or fm=='HRZN' or fm=='HOR'
-    or fm=='RTH' or fm=='ALTH' or fm=='POSH' or fm=='PASS' or fm=='CHIR' or fm=='PHFL' then
-    return 'arm'
-  end
-  return 'unknown'
+  if fm==cachedFM then return cachedState end
+  local name,suffix=decodeFM(fm)
+  cachedFM=fm
+  if name=='FS' then cachedState='fs'
+  elseif not name then cachedState='unknown'
+  elseif suffix=='!' then cachedState='blocked'
+  elseif suffix=='?' then cachedState='norescue'
+  elseif suffix=='*' or name=='WAIT' then cachedState='ready'
+  else cachedState='arm' end
+  return cachedState
 end
 -- Embedded use shares the widget's snapshot. Standalone SF uses CRSF sensors.
 local function state(t,d)
   local up,mode,cv,low,bad
   if d then
+    if d.test then
+      lastMode,armAt=nil,nil
+      return 'fs',t-boot
+    end
     up=not d.lost
     if d.fs then mode='fs'
+    elseif d.blocked or d.thrHigh then mode='blocked'
+    elseif d.noRescue then mode='norescue'
     elseif not d.fmFresh or d.armed==nil then mode='unknown'
     elseif d.armed then mode='arm' else mode='ready' end
     if d.cv and d.vFresh then cv=d.cv*100 end
@@ -100,7 +127,20 @@ local function state(t,d)
     local lq=read(1)
     up=type(lq)=='number' and lq>0 and (not getRSSI or getRSSI()>0)
     if up then
-      mode=classify(read(2))
+      local fm,fresh=read(2)
+      -- Bridge short gaps between valid FM packets, just like the widget.
+      -- Never start a warning from an aged value or keep it across link loss.
+      if fm and fresh~=false then
+        mode=classify(fm)
+        if mode=='fs' or mode=='blocked' or mode=='norescue' then
+          warning,warningAt=mode,t
+        else warning,warningAt=nil,nil end
+      elseif fm and warningAt and t>=warningAt and t-warningAt<=90 then
+        mode=warning
+      else
+        warning,warningAt=nil,nil
+        mode='unknown'
+      end
       local v=read(3)
       if cells and type(v)=='number' and v>0 and v<=4.55*cells then cv=v*100/cells end
       bad=(cv and cv<=CRIT+.001) or lq<=LINK_BAD
@@ -108,6 +148,7 @@ local function state(t,d)
     end
   end
   if not up then
+    warning,warningAt=nil,nil
     if linked then lostAt=t end
     linked,lastMode,armAt=false,nil,nil
     if lostAt then return 'lost',t-lostAt end
@@ -117,11 +158,12 @@ local function state(t,d)
   if not linked then linkAt=t end
   linked,lostAt=true,nil
   if mode~='arm' then armAt=nil
-  elseif lastMode=='ready' then armAt=t end
+  elseif lastMode=='ready' or lastMode=='blocked' or lastMode=='norescue' then armAt=t end
   lastMode=mode
   if mode=='fs' then return 'fs',t-boot end
   if bad then return 'crit',t-boot end
   if low then return 'low',t-boot end
+  if mode=='blocked' or mode=='norescue' then return mode,t-boot end
   if mode=='arm' then
     if armAt and t-armAt<90 then return 'ignition',t-armAt end
     return 'arm',t-boot,cv
@@ -160,6 +202,13 @@ local function paint(scene,t,k,cv)
     local p=smooth(a/40)
     local q=wave(max(0,min(90,a)),90)
     return 70*(1-p)+22*p+142*q,28+153*p+64*q,148+6*p+93*q
+  elseif scene=='blocked' then
+    -- Amber at the speaker. Keep the full red wave for flight warnings.
+    if n==0 then return 244,135,28 end
+    return 79-21*n,42-11*n,14
+  elseif scene=='norescue' then
+    if n==2 then return 214,128,34 end
+    return 44,84,107
   elseif scene=='ready' then
     local a=wave(t-72*n,420)
     if core then return 39+16*a,225,158+26*a end
@@ -268,6 +317,7 @@ local function frame(d)
   local sim=d and d.name=='SIM' and d.lost and not d.test or (not d and isSim)
   if sim and practice(t) then
     linked,lastMode,armAt,lostAt=false,nil,nil,nil
+    warning,warningAt=nil,nil
     active=true
     return
   end

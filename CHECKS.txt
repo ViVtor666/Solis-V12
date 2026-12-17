@@ -1,4 +1,18 @@
-﻿SOLIS   /   2.4.3                               V12  ·  320 × 240
+﻿SOLIS   /   2.4.4                               V12  ·  320 × 240
+
+2.4.4   Arming and failsafe
+
+測試基準為 Betaflight 2025.12.5 及 4.5.3 的 CRSF 飛行模式文字。README 列出原始碼連結。
+以 Lua 5.3 和 5.4 執行 tests/failsafe.lua、tests/model-cues.lua、tests/sim-led.lua。
+測試夾具直接餵入 FM、RQly、RSSI、電壓、ARM 通道與油門。核對畫面狀態、警示底色、音效呼叫及燈效指令。
+涵蓋 !FS! 及三種尾碼、禁止解鎖、一般未解鎖、GPS Rescue 不可用、RTH、舊版 STAB*、
+低訊號和低電壓同時出現、缺值、損壞字串、訊息過期、斷線、重連、LampTest 和獨立 LED 腳本。
+檢查 ArmCH 預設通道、改用 CH7、關閉本地提示、油門邊界及舊版 0.30 秒延遲。
+測試先禁止解鎖，再成功解鎖和上鎖，確認各播一次。失控或未知狀態恢復時不補播 ARM。
+EdgeTX Companion 2.12.6 V12 使用模擬輸入檢視 12 組畫面與燈光輸出，README 收錄其中 6 張。
+模擬 Drop、Land、Kill 和失控開關可能送出的相同訊息，只能驗證顯示端的反應。
+未測實機射頻中斷、飛控執行程序、實際馬達或 GPS 返航。請保留飛控警告，切勿在飛行時測試失控。
+本版未改動飛控、RF、開機動畫、音檔或按鍵底色。開機短暫紅紫閃光的限制仍在，詳見下方記錄。
 
 2.4.3   First Light
 
