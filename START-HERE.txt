@@ -1,0 +1,191 @@
+﻿SOLIS     /     2.3                                      V12 MAX · 320 × 240
+LIGHT ECHO   ·   COMMUNITY EDITION
+
+00   已安裝 2.2 的快速更新
+
+1   飛機斷電、遙控器接電腦，選 USB Storage (SD)。先備份將要替換的檔案。
+2   將 COPY 內的 SOUNDS 和 SCRIPTS 合併到遙控器 USB 磁碟根目錄，覆蓋同名檔案。
+    保留原有資料夾與其他檔案，不要把整個 COPY 目錄或 OPTIONAL 複製到遙控器。
+    如有舊 SCRIPTS\TOOLS\SoliFX.luac，請將它移到電腦備份，保留新的 SoliFX.lua。
+3   預設使用英文語音。若 Voice language 選其他語言，另將 SOUNDS\en\SYSTEM 下的
+    hello.wav 和 bye.wav 複製到目前語言的 SYSTEM 目錄。英文目錄也保留，方便 SoliFX 試聽。
+4   安全退出 USB、重啟。SoundSet 選 1，NoChime 設 OFF，BatAlarm 設 ON。
+    連線與失聯音需開 LinkSnd。沿用 2.2 的模型、LED 與儀表設定，不必重設通道或重新配對。
+5   飛機保持斷電。SYS → Tools → SoliFX 試聽。09 開機、10 關機、08 模擬器、07 連線與失聯。
+    安裝前也可以直接播放電腦上的 Preview\Chimes.wav，完整時間表在文末。
+    若想復原，從 OPTIONAL\Audio-v2.2\SOUNDS 選要還原的音檔，放回相同位置。
+    想保留舊版 DISARM 時只需還原 SOLIS\sdis.wav。自訂過的檔案以自己的備份為準。
+
+00B   完整安裝與舊版更新    /    Solis 2.0、2.1 → 2.3
+
+1   飛機斷電。備份遙控器內的同名檔案。將 COPY 內五個資料夾合併到遙控器 USB 磁碟根目錄。
+    只替換同名檔案。保留 MODELS、RADIO、原廠語音及其他小工具。第一次安裝請從 01 開始。
+    如有舊快取，將 WIDGETS\Solis\main.luac、SCRIPTS\RGBLED 下的 solis.luac、locate.luac
+    移至電腦備份。保留新版 .lua 檔。先安全退出 USB，再重啟。無須刷韌體或重綁。
+2   每個模型只放一個 Solis。舊版若已設定 solis 或 locate 的 RGB LED 特殊功能，請先停用該列。
+    也檢查 Global Functions，避免兩個腳本同時控制燈。新版開啟首頁後自動載入燈效。
+3   在使用中的模型確認 Solis 選項，保留你自己的相機仰角。
+    SoundSet 1   NoChime OFF   BatAlarm ON   NoLED OFF   RawPitch OFF   LampTest 未指定
+    想要連線和失聯聲，請另設 LinkSnd ON。動畫預設開啟，Still 保持 OFF。
+    Cells 指定實際串數。Air65 1S 填 1，Seeker 3 4S 填 4，Titan X5 6S 填 6。
+4   飛機保持斷電。SYS → Tools → SoliLED 測燈，SoliFX 試音。按 RTN 退出工具後回首頁。
+    如果按鍵維持原廠色，直接看 04。試聽第 06 項即可驗證三連音，無須放電測試。
+    若工具未列在 Tools，可用檔案瀏覽器找到 SCRIPTS\TOOLS 下的 SoliLED.lua 或 SoliFX.lua 執行。
+5   請保留原廠和飛控警報。拆槳後依 05 在地面核對方向與資料。
+
+00C   Afterglow 模擬器專屬頁面
+
+1   飛機斷電。Manage Models 裡複製已經有 Solis 和正常四軸的模型，選取副本，命名為 SIM。
+    只改副本。MDL → Model Setup → Internal RF 和 External RF，兩者 Mode 都設 OFF。
+    檢查副本的特殊功能和語音，停用舊版重複的 solis 或 locate 燈效。
+2   切回 SIM 首頁。若仍顯示原廠桌布，依 03 加入全螢幕 Solis。
+    確認已經是 SIM 且沒有多餘的空格，兩個 RF 皆關、沒有連線、LampTest 未開啟。
+    若選單或 API 版本無法確認 RF 狀態，會保留飛行頁。確定後可重選一次模型。
+3   接電腦玩 Uncrashed，USB 選 USB Joystick (HID)。進遊戲後校正四軸和方向。
+    離線也能使用。切回原本的飛行模型就會恢復飛行頁。程式只讀取資料，沒有修改 RF 或混控。
+    切頁以模型與 RF 為準，無法辨認電腦實際執行的遊戲或 USB 是否接上，插線充電不會觸發。
+4   左側為 Yaw 和 Throttle，右側為 Roll 和 Pitch，依 Mode 2 排列。
+    軌跡與數字反映遙控器本地搖桿輸入。USB 混控、遊戲內死區及 Rates 可改變最終反應。
+    上排時間由本次首次開啟 SIM 頁起算，切走畫面仍計時，重載小工具會重算。
+    城市、跑道、四軸機是輸入動畫，並非遊戲畫面或機身姿態。Still 可關閉裝飾動態。
+5   SIM 進場音 ssim.wav 每次載入只響一次，NoChime 可關閉。RGB LED 依 04 在 SIM 副本另行確認。
+    左邊三燈以珊瑚色呈現油門和方向，右邊三燈以冰藍呈現橫滾和俯仰。Logo 隨油門和橫滾混色。
+    模擬器實測以 EdgeTX Companion 2.12.6 的 V12 為準。實機重啟後請先確認搖桿和通道操作正常。
+
+01   先讀這裡
+
+用 Windows 解壓縮。COPY 裡有五個資料夾。只有這五個資料夾的內容需要進入遙控器。
+這是 EdgeTX 彩屏小工具、主題、圖片、音檔和燈效，無需刷韌體。請勿格式化，也不要覆蓋 MODELS 或 RADIO。
+先拔掉飛機電池。開遙控器、接電腦，選 USB Storage (SD)。以下以 E 槽示範。
+建議先拍下目前的燈色設定，把遙控器內的同名檔案及原 WIDGETS\Solis 資料夾備份到電腦。
+尤其保留原開關機圖、原本語音包的 hello.wav 和 bye.wav。
+將 COPY 裡面的 IMAGES、SCRIPTS、SOUNDS、THEMES、WIDGETS 複製到 E:\ 根目錄。
+選擇合併資料夾，只覆蓋已備份的同名檔案。沒有 COPY 這層，也不要刪除原本的其他內容。
+若舊版有 E:\WIDGETS\Solis\main.luac，把這個舊快取移到備份，保留新的 main.lua。
+安全退出，拔線並重啟。每個模型的頁面、LED、角度及串數需各自確認。
+
+02   開機、關機與系統配色
+
+E:\IMAGES\splash.png 及 shutdown.png 是 320 × 240 靜態圖，適用於支援這些檔名的韌體。
+公開版使用無署名開關機圖。
+SYS → Radio Setup，確認 Splash screen 不是關閉，Startup Sound 已打開，音量從低檔開始。
+若沒有出現，先確認原廠韌體支援自訂畫面。開機警告請照常處理，別為了看圖而關閉警告。
+SYS → Themes → 長按 Solis → Set Active。部分版本在選取主題後才會顯示啟用選單。
+系統主題和儀表板可分開用。如果仍看到之前的主題，可重啟後再選一次。
+英文語音目錄為 E:\SOUNDS\en\SYSTEM，hello.wav 為開機，bye.wav 為關機。
+若 Voice language 不是英文，請備份後將這兩個檔案放入正在使用的語音目錄下的 SYSTEM。
+部分韌體不播放關機音。其餘 Solis 音效由 E:\SOUNDS\SOLIS 讀取，無需切換語言。
+
+03   飛行首頁
+
+從 1.2、2.0、2.1 或 2.2 升級可沿用原本的 Solis 頁面。第一次使用時，選擇模型 → UI Setup → Screen 1 或 +，
+Layout 選全螢幕單一格，關閉 Top bar、Flight mode、Sliders、Trims。Setup widgets → 點大格 → Solis。
+若上方仍有系統標誌，開啟全螢幕或 App mode。保留原本的 V12FlightTest 頁面作備用。
+飛機已連線但資料空白時，在 MDL 上方的 Telemetry 分頁選 Discover new，搜完後停止。
+不用重新綁定。小工具不會改變搖桿、通道、飛控或遙測頻率。
+
+Cells        按當前電池指定串數。Air65 用 1S 填 1，Seeker 3 用 4S 填 4，Titan X5 用 6S 填 6。
+             0 為自動判斷。有歧義時會顯示 SET CELLS，此時沒有單節電壓警報。
+CamTilt      相機相對機身往上的仰角，單位為度。預設 0，範圍 0 到 60。
+             例如相機仰角 20° 填 20。請依實際鏡頭支架調整，不會從 O4 讀取。
+             金色機翼代表畫面中心，地平線依相機方向旋轉。C +20° 代表已套用 20° 仰角。
+             P、R 及上方三角保留機身資訊。這是線性刻度儀表，沒有校正鏡頭畸變或電子防震。
+RawPitch     預設 OFF，本版反轉 Betaflight Ptch 上下方向，左右維持。若抬頭地平線上移，請參考 05。
+NoLED        預設 OFF，開啟會停用小工具自動燈效。獨立 Special Function 需另行停用。
+Still        預設關閉。開啟可停止畫面裝飾動畫，保留姿態、數據和警示。外部燈光獨立運作。
+NoChime      開啟後暫停小工具的 SIM、ARM、DISARM 及連線音。BatAlarm 仍單獨運作。
+LinkSnd      預設關閉，避免和 EdgeTX 的遙測語音重疊。要聽試聽檔中的連線和失聯音，請打開。
+             連線穩定 50 ms、失聯持續 100 ms 後才提交聲音。首次讀到的狀態作基準，不補播。
+SoundSet     預設 1。保留 Ceramic ARM 原檔，DISARM 加入短玻璃琴尾音。
+             2 Boost、3 Arcade、4 Ratchet、5 Orbit 均含不同的解鎖與上鎖音。
+             讀到新鮮 FM 的已知狀態切換即送出聲音。撥動開關不會直接觸發。
+             初連、重連、未知、失效保護或測試不會產生解鎖確認。飛控與無線遙測本身有延遲。
+             請在 Telemetry 頁核對 FM 確實隨狀態改變。不同飛控版本可能不提供可辨認的 FM。
+BatAlarm     預設開啟。平均每節嚴格低於 3.40 V 且連續超過 2 秒，只播放一組三連音。
+             3.40 V 或以上、資料過期或中斷會打斷本次計時。剛好 2 秒不響。
+             響過後即使電壓回升再下降也不重播。連續至少 5 秒無有效電壓或重載小工具後才重置。
+             若快速換電而未達 5 秒，請讓飛機保持斷電足夠久或重載小工具。舊兩段警報已移除。
+             讀取的是總電壓除以串數，無法得知單顆最低電壓。缺少 slow.wav 時會嘗試三次內建音。
+VWarn        350 為 3.50 V，VCrit 330 為 3.30 V。兩者只調整畫面和自動燈色，與蜂鳴門檻獨立。
+LQWarn       預設 70，LQCrit 預設 40。門檻控制 LOW LINK 提示，與右側訊號分色分開。
+LampTest     預設未指定。指定並啟用開關會模擬儀表警告並抑制其電池音。測完請關閉。
+
+03A   試聽與延遲
+
+飛機斷電後開啟 SoliFX。轉動滾輪選擇，按下試聽。這個工具不會改變 SoundSet。
+01 到 05    依序預聽五套音色，先 ARM，播完間隔約 0.3 秒後 DISARM。此間隔只用於試聽。
+06         三連音。07 連線和失聯。08 SIM。09 開機。10 關機。最後兩項讀取包內英文系統路徑。
+進度條按包內標準 WAV 長度估算。播放中轉動滾輪會取消尚未排入的第二聲，顯示 WAIT 時請等播放完畢。
+按 RTN 可退出，已送入系統的聲音會自然播完。小工具音效預先檢查路徑，播放時不會清空 EdgeTX 警報佇列。試聽和頁面自動觸發是兩種不同測試。
+首次顯示完整首頁後，在韌體有派送 background 時才會背景更新。工具、USB Storage 及部分選單可能暫停。
+開關機音由韌體觸發。關機起音有淡入並減低峰值。第 10 項若乾淨、唯獨實際斷電有爆音，
+可能是硬體或關機時序。若低壓時仍有其他警告聲，請分辨飛控、眼鏡與 EdgeTX 系統來源。
+
+04   燈光與逐燈確認
+
+1   飛機斷電後，先使用 SoliLED。前六秒依序亮起左側 1、2、3 和右側 4、5、6，
+    第七秒單獨指向 V12，其後七燈一起呼吸。每 10 秒循環，RTN 退出。燈光測試不改通道。
+2   確認 solis.lua 顯示 OK，若顯示 MISSING，請檢查 E:\SCRIPTS\RGBLED\solis.lua。
+    RAW + CFS 為接收指令的按鍵數，正常總和是 6。Logo 0 OK 表示韌體接受 Logo 指令。
+    這些數字無法確認實際發光。若全部維持原廠色，請拍下包含頂部版本與底部 LED API 的完整畫面。
+3   若 V12 會變色但按鍵仍保持原色，在目前模型開啟
+    MDL → Model Setup → Customizable Switches → SW1 至 SW6。
+    有設定用途的按鍵需在 ON、OFF 兩種顏色旁都開 Lua Override，才能在兩個狀態下變色。
+    未使用、Type 為 NONE 的按鍵會嘗試直接控制。保留 Type、群組、通道、ARM 配置和開機狀態。
+    若某顆按鍵原色有重要用途，可保留它的覆寫為關閉。切換機型包括 SIM 都需分別確認。
+4   回到 Solis 首頁確認 NoLED OFF。若之前改過 RGB LED 特殊功能，重載模型或重啟再看。
+    自動模式下不需新增特殊功能。模型內已啟用的 solis／locate 列可能讓自動燈效讓出控制。
+    若出現 No LED API 或缺少 Lua Override，請保留原廠設定，其他儀表和音效仍能獨立運作。
+5   備用方式適用於小工具不能自動載入燈效、但韌體支援 RGB LED 的情況。
+    先將 NoLED 設成 ON。只在 MDL → Special Functions 增加一列，Switch 選 ON，
+    功能 RGB LED，檔案 solis，啟用該列，重複選 On。不要同時設定 Global Functions。
+    診斷時可將同一列暫改 locate，檢查完再換回 solis。locate 和 SoliLED 是不同的測試。
+6   V12 模擬器的第七個燈位使用 LED 編號 0。若實機對應不同，請停用自動燈光，
+    或在 SCRIPTS\RGBLED\solis.lua 和 locate.lua 把 LOGO 設成 -1 以略過第七燈。
+    開關機及充電期間，原廠韌體可能接管 LED。日出從腳本啟動後開始。
+
+燈光特色
+日出由內向外 3、4 → 2、5 → 1、6，夜間紫藍微光，連線向外亮起薄荷綠，解鎖後轉為冰藍。
+飛行中三對燈隨平均電壓逐漸從外向內變暗。低電量或弱訊號轉琥珀色，嚴重警示轉紅。
+曾經連上又失去遙測時，燈光改為紅色呼吸。未曾連線則顯示夜色。無法判讀模式時使用灰藍色。
+燈光是輔助提示，請查看儀表上的文字辨認原因。燈效會蓋過已允許接管的開關原色。
+
+自動模式直接共用儀表的電量、串數、訊號與飛行狀態。
+下列 CELLS 和警示門檻僅供採用獨立 Special Function 的使用者設定。
+E:\SCRIPTS\RGBLED\solis.lua 的開頭可調 BRIGHT（預設 68）、GAUGE、CELLS 及警示門檻。
+獨立模式下，模型名稱去除空格、符號並轉成大寫後，AIR65=1、SEEKER3=4、TITANX5=6。
+如果換串數或模型改名，請同步修改 CELLS 和儀表 Cells。未知機名停用燈光電量判斷。
+若有其他機型，可在 CELLS 大括號中加上例如 , MYQUAD=4 。請使用英文與數字。
+燈效讀取標準的 RQly、FM、RxBt。更改小工具警告門檻時，記得同步調整燈效的數值。
+
+05   地面驗證與回復
+
+拆槳並保持未解鎖，機頭向前，背對自己。先設 CamTilt 0。
+抬頭時地平線下移，低頭上移。機身右側壓低時，地平線右端升高，左側壓低時相反。
+若只有上下方向相反，切換 RawPitch 再測。
+設定相機仰角後，機身水平時應看到更多天空，機頭向下相同角度時地平線穿過中心。
+上方 TX 是遙控器 2S 鋰電估算。右側是遙控訊號，左側是飛行電池。核對機身方向與電壓後再飛。
+只有姿態遺失才顯示 ATT LOST，失去遙測時保留 TELEM LOST 和夜空。
+ARM 與 FAILSAFE 依 Betaflight 的 FM 文字推斷。ARM -- 表示未知。FAILSAFE 無法確認 GPS 返航。
+夜空不代表姿態。遙測可能延遲、停滯，實機未驗證，勿單靠這頁盲飛或判斷返航。保留飛控及系統警報。
+測試平台為 EdgeTX Companion 2.12.6 V12 模擬器，V12 Max 出廠韌體可能有差異。
+
+如需回復，先設 NoLED ON、停用 RGB LED 功能並還原按鈕的 Lua Override，再將主題切回 EdgeTX。
+退出 Solis 頁面，備份後恢復先前的同名圖、音檔與小工具，移走本次新增的檔案並重啟。
+不需要重置整台遙控器。
+
+
+06   電腦試聽    /    Preview
+
+Chimes.wav 每一段都直接取自安裝包。總長 12 秒，間隔只用於方便試聽。
+00:00   開機          Light Echo《光回聲》第三段完整原音，3.30 秒。
+00:04   SIM 進場      保留跳進與半音下行，末端加上向上浮起的泛音，1.342 秒。
+00:06   連線          兩個向上跳的玻璃音，0.337 秒。
+00:07   ARM           原版 Ceramic，0.238 秒。
+00:08   DISARM        保留按鍵回彈，增加一層較低的玻璃共鳴，0.234 秒。
+00:09   遙測失聯      兩個下行音，0.439 秒。
+00:10   低壓          三聲等距，保留主音與間隔，0.445 秒。門檻和一次性邏輯未變。
+00:11   關機          玻璃音逐級落回低八度，柔和起音與淡出，0.884 秒。
+
+Pairs.wav 包含五套 ARM 與 DISARM 的組合。第 2 至第 5 套保留原聲。測試記錄在 CHECKS.txt。
+試聽時請用較低的音量開始。由韌體觸發的開關機聲可能受系統設定及語音播放佇列影響。

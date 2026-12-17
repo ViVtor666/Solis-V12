@@ -1,0 +1,3 @@
+*.wav binary
+*.png binary
+*.lua text eol=lf
