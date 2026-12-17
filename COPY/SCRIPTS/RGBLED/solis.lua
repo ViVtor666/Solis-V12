@@ -9,12 +9,12 @@ local function setCFSLedColor(key,r,g,b)
     return rawCFS(key,r,g,b)
   end
 end
--- SOLIS 2.2 | First light. EdgeTX 2.12, HelloRadioSky V12.
+-- SOLIS 2.4 | First light. EdgeTX 2.12, HelloRadioSky V12.
 -- Optional independent Special Function: ON / RGB LED / solis / enabled, repeating.
 -- Choose Lua Override for the desired SW1..SW6 OFF and ON colours.
 -- Read-only telemetry. No writes to radio settings, switches or channels.
 
-local LOGO = 0        -- V12 2.12.6 simulator: LED API #0 = seventh physical LED. -1 skips it.
+local AUX = 0        -- V12 decorative strip slot, not the GPIO status light. Set -1 to skip.
 local BRIGHT = 68     -- percent, 0..100
 local GAUGE = true    -- in flight the outer pairs fade first as average cell voltage falls
 local CELLS = { AIR65=1, SEEKER3=4, TITANX5=6 } -- model name in caps without punctuation
@@ -26,7 +26,7 @@ local min,max,floor,cos=math.min,math.max,math.floor,math.cos
 local names={'RQly','FM','RxBt'}
 local ids={}
 local boot,lookup,last,lastMode,linked,linkAt,armAt,lostAt,cells
-local logoOK,active=false,false
+local auxOK,active=false,false
 local gain=min(100,max(0,BRIGHT))*.01
 local function unit(a) return min(1,max(0,a)) end
 local function smooth(a)
@@ -36,19 +36,23 @@ end
 local function wave(t,period)
   return .5-.5*cos((t%period)*6.2831853/period)
 end
-local isSim=false
+local isSim,modelAt=false,nil
+local function identify(t)
+  modelAt=t
+  isSim,cells=false,nil
+  if model and model.getInfo then
+    local item=model.getInfo()
+    local name=string.upper(item and item.name or '')
+    isSim=name=='SIM'
+    cells=CELLS[(string.gsub(name,'[^A-Z0-9]',''))]
+    if type(cells)~='number' or cells<1 or cells>8 then cells=nil end
+  end
+end
 local function init()
   boot=getTime()
   last,lookup,lastMode,linked,linkAt,armAt,lostAt=nil,nil,nil,nil,nil,nil,nil
-  cells=nil
-  if model and model.getInfo then
-    local item=model.getInfo()
-    local key=string.gsub(string.upper(item and item.name or ''),'[^A-Z0-9]','')
-    isSim=string.upper(item and item.name or '')=='SIM'
-    cells=CELLS[key]
-    if type(cells)~='number' or cells<1 or cells>8 then cells=nil end
-  end
-  logoOK=LOGO>=0 and type(setRGBLedColor)=='function' and (LED_STRIP_LENGTH or 0)>=7
+  identify(boot)
+  auxOK=AUX>=0 and type(setRGBLedColor)=='function' and LED_STRIP_LENGTH==7 and (not BLING_LED_STRIP_LENGTH or BLING_LED_STRIP_LENGTH==1)
   active=false
 end
 local function find(t)
@@ -123,7 +127,7 @@ local function state(t,d)
   if t-linkAt<125 then return 'link',t-linkAt end
   return mode,t-linkAt-125
 end
--- Each colour is a radial shell: k=0 inner, 1 middle, 2 outer, -1 logo.
+-- Each colour is a radial shell: k=0 inner, 1 middle, 2 outer, -1 aux.
 local function paint(scene,t,k,cv)
   local core=k<0
   local n=core and 0 or k
@@ -179,44 +183,54 @@ local function paint(scene,t,k,cv)
   return 45,79,113 -- linked, no recognised mode
 end
 local function scale(v)
-  return floor(.5+v*gain)
+  return floor(.5+min(255,max(0,v*gain)))
 end
 -- Afterglow. SW1-3 warm, SW4-6 cool, paired across the speaker.
 local function practice(t)
   if not model.getModule or (getRSSI and getRSSI()>0) then return false end
   local a,b=model.getModule(0),model.getModule(1)
   if not a or not b or a.Type~=0 or b.Type~=0 then return false end
-  local h=unit((getValue('thr')+1024)/2048)
-  local y=unit((getValue('rud')+1024)/2048)*2-1
-  local r=unit((getValue('ail')+1024)/2048)*2-1
-  local p=unit((getValue('ele')+1024)/2048)*2-1
+  local h=unit(((getValue('thr') or 0)+1024)/2048)
+  local y=unit(((getValue('rud') or 0)+1024)/2048)*2-1
+  local r=unit(((getValue('ail') or 0)+1024)/2048)*2-1
+  local p=unit(((getValue('ele') or 0)+1024)/2048)*2-1
+  -- Front view SW1 -> SW2 -> SW3. One shared hue and breathing envelope.
+  -- Throttle lifts all three without clipping the moving yaw highlight.
+  local base=.08+.06*wave(t,170)+.24*h
+  local green=92+43*h
   for k=0,2 do
     local w=wave(t-18*k,170)
-    local l=unit(.09+.06*w+.68*smooth(h*3-k)+.4*(1-math.abs(y+1-k))*math.abs(y))
+    local l=base+.62*max(0,1-math.abs(y+1-k))
     local q=unit(.12+.09*w+.68*max(0,1-math.abs(r+1-k))+.24*math.abs(p))
-    setCFSLedColor(ORDER[3-k],scale(255*l),scale((74+30*k+43*h)*l),scale((157-51*k)*l))
+    setCFSLedColor(ORDER[1+k],scale(255*l),scale(green*l),scale(119*l))
     setCFSLedColor(ORDER[4+k],scale((80-23*k)*q),scale((139+34*k+44*p)*q),scale(255*q))
   end
-  if logoOK then
+  if auxOK then
     local l=.42+.44*h+.1*wave(t,170)
-    setRGBLedColor(LOGO,scale((169-84*r)*l),scale((99+42*r+36*h)*l),scale((200+47*r)*l))
+    setRGBLedColor(AUX,scale((169-84*r)*l),scale((99+42*r+36*h)*l),scale((200+47*r)*l))
   end
   applyRGBLedColors()
   return true
 end
 
 local function frame(d)
-  if not setCFSLedColor or not applyRGBLedColors then return end
+  if not applyRGBLedColors or not (rawCFS or (setRGBLedColor and LED_STRIP_LENGTH==7)) then return end
   local t=d and d.now or getTime()
   if not boot or t<boot or (last and t<last) then init() end
   if last and t-last<5 then return end
   if last and t-last>100 then lastMode=nil armAt=nil end
   last=t
-  if isSim and practice(t) then active=true return end
+  if not d and (not modelAt or t-modelAt>=100) then identify(t) end
+  local sim=d and d.name=='SIM' and d.lost and not d.test or (not d and isSim)
+  if sim and practice(t) then
+    linked,lastMode,armAt,lostAt=false,nil,nil,nil
+    active=true
+    return
+  end
   local scene,age,cv=state(t,d)
-  if logoOK then
+  if auxOK then
     local r,g,b=paint(scene,age,-1,cv)
-    setRGBLedColor(LOGO,scale(r),scale(g),scale(b))
+    setRGBLedColor(AUX,scale(r),scale(g),scale(b))
   end
   for k=0,2 do
     local r,g,b=paint(scene,age,k,cv)
@@ -230,7 +244,7 @@ end
 local function background()
   if active then
     for i=1,6 do setCFSLedColor(ORDER[i]) end
-    if logoOK then setRGBLedColor(LOGO,0,0,0) end
+    if auxOK then setRGBLedColor(AUX,0,0,0) end
     applyRGBLedColors()
     active=false
   end

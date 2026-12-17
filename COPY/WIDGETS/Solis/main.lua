@@ -1,4 +1,4 @@
--- SOLIS / 2.2   EdgeTX 320 x 240   Betaflight + ExpressLRS 3.x
+-- SOLIS / 2.4   EdgeTX 320 x 240   Betaflight + ExpressLRS 3.x
 -- Derived from V12FlightTest 1.1 by Lucas Weakley (MIT). See LICENSE.txt.
 -- Rendered at native resolution. No changes to model, outputs or radio settings.
 local NAME = "Solis"
@@ -265,7 +265,7 @@ end
 -- reading stays unresolved rather than silently switching cell count under sag.
 local function countCells(v,set,last)
   if set>0 then return set end
-  if not v or last~=0 then return last end
+  if not v or v<2.5 or last~=0 then return last end
   if v>=2.5 and v<=4.36 then return 1 end
   local n=0
   for i=2,8 do
@@ -323,7 +323,7 @@ local function leds(w)
     w.tried=true
     if not pcall(ledInit,w) then w.driver=nil end
   end
-  if w.driver and not pcall(w.driver.frame or w.driver.run,not w.d.test and w.d or nil) then
+  if w.driver and not pcall(w.driver.frame or w.driver.run,w.d) then
     if w.driver.background then pcall(w.driver.background) end
     w.driver=nil
   end
@@ -338,7 +338,7 @@ local function update(w,options)
   ledsOff(w)
   w.options=options
   w.resolved=nil
-  w.cells=0
+  w.cells,w.noPack=0,nil
   resetTiming(w)
   prepare(w)
 end
@@ -388,7 +388,16 @@ local function poll(w,now)
   d.pwr=up and num(w,"power") or nil
   local fm,ff
   if up then fm,ff=read(w,"fm") end
-  d.fmFresh=ff~=false
+  -- Do not show or animate a new ARM transition on a stale text sample.
+  -- A missing value or lost link immediately clears the previous state.
+  d.fmFresh=fm~=nil and ff~=false
+  if d.fmFresh then
+    w.fmAt=now
+  elseif fm and w.fmAt and now>=w.fmAt and now-w.fmAt<=90 then
+    fm=w.lastFM
+  else
+    fm,w.fmAt=nil,nil
+  end
   if fm~=w.lastFM or not w.mode then
     w.mode,w.armed,w.fs=flight(fm)
     w.lastFM=fm
@@ -412,29 +421,46 @@ local function poll(w,now)
   d.p=valid and math.deg(p) or nil
   d.r=valid and math.deg(r) or nil
   camera(w,d,valid and p,valid and r)
+  -- CRSF holds yaw between packets. Differentiate heading changes, not
+  -- redraws. Let the rate settle at rest and never bridge a dropout.
   if up and y and fresh~=false then
     y=math.deg(y)
-    if w.yTime and now>w.yTime and now-w.yTime<=90 then
+    local elapsed=w.yTime and now-w.yTime
+    if not elapsed or elapsed<0 or not w.ySeen or now-w.ySeen>90 then
+      w.yaw,w.yTime,w.yr,w.yWait=y,now,nil,30
+    elseif elapsed>0 and y~=w.yaw then
       local dy=(y-w.yaw+180)%360-180
-      local speed=clamp(dy*100/(now-w.yTime),-999,999)
-      w.yr=(w.yr or speed)*0.65+speed*0.35
-    elseif not w.yTime or now-w.yTime>90 then w.yr=nil end
-    w.yaw,w.yTime=y,now
-  end
-  d.yr=up and y and w.yTime and now-w.yTime<=90 and w.yr or nil
+      if w.yr==0 then elapsed=min(elapsed,20) end
+      local speed=clamp(dy*100/elapsed,-999,999)
+      w.yr=(w.yr or speed)*.65+speed*.35
+      w.yWait=clamp(elapsed*2,30,85)
+      w.yaw,w.yTime=y,now
+    elseif elapsed>=w.yWait then
+      w.yr=0
+    end
+    w.ySeen=now
+  elseif not y or not w.ySeen or now-w.ySeen>90 then w.yTime,w.yr=nil,nil end
+  d.yr=w.yr
   d.v=up and v and v>0 and v or nil
   d.amps=up and num(w,"amps") or nil
   if d.amps and abs(d.amps)>9999 then d.amps=nil end
   d.mah=up and num(w,"mah") or nil
   if d.mah and (d.mah<0 or d.mah>999999) then d.mah=nil end
-  w.cells=countCells(d.v,opt(w,"Cells",0),w.cells)
+  -- USB can keep the FC and link alive between packs. Do not reuse the
+  -- previous automatic count after five seconds without pack voltage.
+  local series=opt(w,"Cells",0)
+  if series==0 and (not d.v or d.v<.5) then
+    if not w.noPack or now<w.noPack then w.noPack=now end
+    if now-w.noPack>=500 then w.cells=0 end
+  else w.noPack=nil end
+  w.cells=countCells(vfresh~=false and d.v or nil,series,w.cells)
   d.cells=w.cells
   d.cv=d.v and w.cells>0 and d.v/w.cells<=4.50 and d.v/w.cells or nil
   local warn,crit=opt(w,"VWarn",350)/100,opt(w,"VCrit",330)/100
-  d.batt=d.cv and (d.cv<=crit and 2 or d.cv<=warn and 1) or 0
+  d.batt=d.cv and (d.cv<=crit+.000001 and 2 or d.cv<=warn+.000001 and 1) or 0
   d.low=up and (lq<=opt(w,"LQCrit",40) and 2 or lq<=opt(w,"LQWarn",70) and 1) or 0
   local alarm = opt(w,"BatAlarm",1)
-  updateBatteryAudio(w,d.cv,vfresh,now,not d.test and alarm~=0 and alarm~=false)
+  updateBatteryAudio(w,d.v and d.v>=.5 and d.cv or nil,vfresh,now,not d.test and alarm~=0 and alarm~=false)
   if d.test then
     d.cv=max(2.8,crit-0.1)
     d.cells=w.cells>0 and w.cells or 4
@@ -445,7 +471,7 @@ local function poll(w,now)
   end
   -- Animate only a confirmed, recent DISARMED -> ARMED transition.
   local dt=now-(d.lastTime or now)
-  if not d.motion or d.test or not d.armed or dt<0 or dt>50 then
+  if not d.motion or d.test or not d.armed or not d.fmFresh or dt<0 or dt>50 then
     d.ignition=nil
   elseif d.wasArmed==false then d.ignition=now end
   if d.ignition and now-d.ignition>85 then d.ignition=nil end
@@ -1268,7 +1294,7 @@ local function refresh(w,event)
   local d=poll(w,getTime())
   leds(w)
   if d.name=="SIM" and simulator(w,d) then return end
-  if w.sim then w.sim=nil end
+  if w.sim then w.sim,w.heardSim=nil,nil end
   attitude(d)
   readouts(d)
   header(d)

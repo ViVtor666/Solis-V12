@@ -9,26 +9,26 @@ local function setCFSLedColor(key,r,g,b)
     return rawCFS(key,r,g,b)
   end
 end
--- Ground test only. One cyan switch per second, then the seventh light
+-- Ground test only. One cyan switch per second, then optional slot 0
 -- in amber for two seconds, then all dark for one. Repeats every 9 s.
-local LOGO=0 -- API ID for physical LED 7 on EdgeTX 2.12.6 V12. Set -1 to skip.
+local AUX=0 -- Optional decorative slot, not the power indicator. Set -1 to skip.
 local keys={'SW1','SW2','SW3','SW4','SW5','SW6'}
-local start,prev,logo
+local start,prev,aux
 local function init()
   start=getTime()
   prev=nil
-  logo=LOGO>=0 and setRGBLedColor and (LED_STRIP_LENGTH or 0)>=7
+  aux=AUX>=0 and setRGBLedColor and LED_STRIP_LENGTH==7 and (not BLING_LED_STRIP_LENGTH or BLING_LED_STRIP_LENGTH==1)
 end
 local function run()
-  if not setCFSLedColor or not applyRGBLedColors then return end
+  if not applyRGBLedColors or not (rawCFS or (setRGBLedColor and LED_STRIP_LENGTH==7)) then return end
   local t=getTime()
   if not start or t<start then init() end
   local step=((t-start)%900)//100+1
   if step==prev then return end
   prev=step
-  if logo then
-    if step==7 or step==8 then setRGBLedColor(LOGO,188,74,4)
-    else setRGBLedColor(LOGO,0,0,0) end
+  if aux then
+    if step==7 or step==8 then setRGBLedColor(AUX,188,74,4)
+    else setRGBLedColor(AUX,0,0,0) end
   end
   for i=1,6 do
     if step==i then setCFSLedColor(keys[i],4,153,193)
@@ -39,7 +39,7 @@ end
 local function background()
   if prev then
     for i=1,6 do setCFSLedColor(keys[i]) end
-    if logo then setRGBLedColor(LOGO,0,0,0) end
+    if aux then setRGBLedColor(AUX,0,0,0) end
     applyRGBLedColors()
     prev,start=nil,nil
   end

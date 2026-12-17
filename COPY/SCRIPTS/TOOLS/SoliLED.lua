@@ -58,6 +58,7 @@ local function run(event)
   if not hasFX then init() end
   local locked=getRSSI and (getRSSI() or 0)>0
   local now=getTime()
+  if locked then started=now end
   if not started or now<started then started=now end
   local t=now-started
   local step=math.min(8,1+(t%1000)//100)
@@ -76,15 +77,16 @@ local function run(event)
     rect(x,67,20,34,on and (i<4 and gold or ice) or card)
     txt(x+10,74,tostring(i),SMLSIZE+CENTER+(on and bg or dim))
   end
-  txt(160,69,"V12",CENTER+BOLD+((active and (step==7 or step==8)) and rose or dim))
+  txt(160,69,"AUX",CENTER+BOLD+((active and (step==7 or step==8)) and rose or dim))
   txt(160,108,"Commands accepted",CENTER+dim+SMLSIZE)
   txt(10,130,"RAW  "..raw,ice+SMLSIZE)
   txt(104,130,"CFS  "..custom,gold+SMLSIZE)
-  txt(308,130,"Logo 0  "..(logo and "OK" or "--"),RIGHT+SMLSIZE+white)
+  txt(308,130,"AUX 0  "..(logo and "OK" or "--"),RIGHT+SMLSIZE+white)
   local state=locked and "Power off the aircraft" or not ready and "No LED API" or
-    (step==8 and "Pulse / all" or step==7 and "V12 / logo" or "Switch / "..step)
+    (step==8 and "Pulse / all" or step==7 and "AUX 0 / strip" or "Switch / "..step)
   txt(160,157,state,CENTER+BOLD+((locked or not ready) and rose or white))
-  txt(160,183,"Enable Lua Override for ON + OFF",CENTER+SMLSIZE+gold)
+  txt(160,183,step==7 and "Power LED belongs to EdgeTX" or
+    "Enable Lua Override for ON + OFF",CENTER+SMLSIZE+gold)
   rect(0,210,320,30,card)
   txt(10,216,"LED API  "..(ready and "OK" or "--").."   /   "..n,dim+SMLSIZE)
   txt(308,216,"RTN: exit",RIGHT+SMLSIZE+white)

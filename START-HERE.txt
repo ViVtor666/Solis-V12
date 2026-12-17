@@ -1,22 +1,19 @@
-﻿SOLIS     /     2.3                                      V12 MAX · 320 × 240
-LIGHT ECHO   ·   COMMUNITY EDITION
+﻿SOLIS     /     2.4                                      V12 MAX · 320 × 240
+MOONRISE   ·   COMMUNITY EDITION
 
-00   已安裝 2.2 的快速更新
+00   從 2.3 升級至 2.4
 
-1   飛機斷電、遙控器接電腦，選 USB Storage (SD)。先備份將要替換的檔案。
-2   將 COPY 內的 SOUNDS 和 SCRIPTS 合併到遙控器 USB 磁碟根目錄，覆蓋同名檔案。
-    保留原有資料夾與其他檔案，不要把整個 COPY 目錄或 OPTIONAL 複製到遙控器。
-    如有舊 SCRIPTS\TOOLS\SoliFX.luac，請將它移到電腦備份，保留新的 SoliFX.lua。
-3   預設使用英文語音。若 Voice language 選其他語言，另將 SOUNDS\en\SYSTEM 下的
-    hello.wav 和 bye.wav 複製到目前語言的 SYSTEM 目錄。英文目錄也保留，方便 SoliFX 試聽。
-4   安全退出 USB、重啟。SoundSet 選 1，NoChime 設 OFF，BatAlarm 設 ON。
-    連線與失聯音需開 LinkSnd。沿用 2.2 的模型、LED 與儀表設定，不必重設通道或重新配對。
-5   飛機保持斷電。SYS → Tools → SoliFX 試聽。09 開機、10 關機、08 模擬器、07 連線與失聯。
-    安裝前也可以直接播放電腦上的 Preview\Chimes.wav，完整時間表在文末。
-    若想復原，從 OPTIONAL\Audio-v2.2\SOUNDS 選要還原的音檔，放回相同位置。
-    想保留舊版 DISARM 時只需還原 SOLIS\sdis.wav。自訂過的檔案以自己的備份為準。
+1   飛機斷電，遙控器選 USB Storage (SD)。先備份要覆蓋的檔案。
+2   增量包可直接合併 COPY 內的三個資料夾到磁碟根目錄。若下載完整版，請合併 COPY 內的 WIDGETS、SCRIPTS 到磁碟根目錄。另將 COPY\IMAGES\shutdown.png
+    複製到 IMAGES。這樣可以保留自訂開機圖、音效及主題，不必重新綁定。
+3   如有同名的舊快取，把 WIDGETS\Solis\main.luac、SCRIPTS\RGBLED\solis.luac、
+    SCRIPTS\RGBLED\locate.luac、SCRIPTS\TOOLS\SoliLED.luac 移到電腦備份。
+    保留新的 .lua，安全退出 USB，拔線並重新開機。從 2.2 或更早版本更新請看 00B。
+4   切到 SIM 保持油門不動，左桿從左到右，最亮位置應由 1 移到 2 再到 3。
+    置中時 1 和 3 等亮，2 最亮。推高油門會一起調亮三顆。右燈維持原本演出。
+5   按住 SYS 和 MDL 關機時，月面上會有倒數環。最後只剩電源圖示是正常的，詳見 02。
 
-00B   完整安裝與舊版更新    /    Solis 2.0、2.1 → 2.3
+00B   完整安裝與舊版更新    /    Solis 2.0、2.1、2.2 → 2.4
 
 1   飛機斷電。備份遙控器內的同名檔案。將 COPY 內五個資料夾合併到遙控器 USB 磁碟根目錄。
     只替換同名檔案。保留 MODELS、RADIO、原廠語音及其他小工具。第一次安裝請從 01 開始。
@@ -49,7 +46,7 @@ LIGHT ECHO   ·   COMMUNITY EDITION
     上排時間由本次首次開啟 SIM 頁起算，切走畫面仍計時，重載小工具會重算。
     城市、跑道、四軸機是輸入動畫，並非遊戲畫面或機身姿態。Still 可關閉裝飾動態。
 5   SIM 進場音 ssim.wav 每次載入只響一次，NoChime 可關閉。RGB LED 依 04 在 SIM 副本另行確認。
-    左邊三燈以珊瑚色呈現油門和方向，右邊三燈以冰藍呈現橫滾和俯仰。Logo 隨油門和橫滾混色。
+    左邊三燈以珊瑚色呈現油門和方向，右邊三燈以冰藍呈現橫滾和俯仰。
     模擬器實測以 EdgeTX Companion 2.12.6 的 V12 為準。實機重啟後請先確認搖桿和通道操作正常。
 
 01   先讀這裡
@@ -67,7 +64,10 @@ LIGHT ECHO   ·   COMMUNITY EDITION
 02   開機、關機與系統配色
 
 E:\IMAGES\splash.png 及 shutdown.png 是 320 × 240 靜態圖，適用於支援這些檔名的韌體。
-公開版使用無署名開關機圖。
+公開版使用無署名開關機圖。EdgeTX 2.12.6 關機倒數期間會在背景上畫出電源鍵和進度環。
+最後斷電前韌體會移除背景，留下單獨電源圖示。Lua 無法覆蓋最後一幕。
+若整段只有圖示，先檢查檔案位置並拔 USB 重開機。韌體若提供 Power off delay，
+可選非立即關機的延遲。保留系統關機警告。Preview 內的 PowerHold、PowerMid、PowerOff 可供比對。
 SYS → Radio Setup，確認 Splash screen 不是關閉，Startup Sound 已打開，音量從低檔開始。
 若沒有出現，先確認原廠韌體支援自訂畫面。開機警告請照常處理，別為了看圖而關閉警告。
 SYS → Themes → 長按 Solis → Set Active。部分版本在選取主題後才會顯示啟用選單。
@@ -85,7 +85,7 @@ Layout 選全螢幕單一格，關閉 Top bar、Flight mode、Sliders、Trims。
 不用重新綁定。小工具不會改變搖桿、通道、飛控或遙測頻率。
 
 Cells        按當前電池指定串數。Air65 用 1S 填 1，Seeker 3 用 4S 填 4，Titan X5 用 6S 填 6。
-             0 為自動判斷。有歧義時會顯示 SET CELLS，此時沒有單節電壓警報。
+             0 為自動判斷。USB 供電換電池時，保留至少 5 秒無電池電壓再插電。有歧義時會顯示 SET CELLS，此時沒有單節電壓警報。
 CamTilt      相機相對機身往上的仰角，單位為度。預設 0，範圍 0 到 60。
              例如相機仰角 20° 填 20。請依實際鏡頭支架調整，不會從 O4 讀取。
              金色機翼代表畫面中心，地平線依相機方向旋轉。C +20° 代表已套用 20° 仰角。
@@ -124,11 +124,11 @@ LampTest     預設未指定。指定並啟用開關會模擬儀表警告並抑�
 04   燈光與逐燈確認
 
 1   飛機斷電後，先使用 SoliLED。前六秒依序亮起左側 1、2、3 和右側 4、5、6，
-    第七秒單獨指向 V12，其後七燈一起呼吸。每 10 秒循環，RTN 退出。燈光測試不改通道。
+    第七秒測試額外通道 AUX 0，其後可用燈位一起呼吸。每 10 秒循環，RTN 退出。燈光測試不改通道。
 2   確認 solis.lua 顯示 OK，若顯示 MISSING，請檢查 E:\SCRIPTS\RGBLED\solis.lua。
-    RAW + CFS 為接收指令的按鍵數，正常總和是 6。Logo 0 OK 表示韌體接受 Logo 指令。
+    RAW + CFS 為接收指令的按鍵數，正常總和是 6。AUX 0 OK 僅代表韌體接受該通道指令。
     這些數字無法確認實際發光。若全部維持原廠色，請拍下包含頂部版本與底部 LED API 的完整畫面。
-3   若 V12 會變色但按鍵仍保持原色，在目前模型開啟
+3   若按鍵仍保持原色，在目前模型開啟
     MDL → Model Setup → Customizable Switches → SW1 至 SW6。
     有設定用途的按鍵需在 ON、OFF 兩種顏色旁都開 Lua Override，才能在兩個狀態下變色。
     未使用、Type 為 NONE 的按鍵會嘗試直接控制。保留 Type、群組、通道、ARM 配置和開機狀態。
@@ -140,8 +140,8 @@ LampTest     預設未指定。指定並啟用開關會模擬儀表警告並抑�
     先將 NoLED 設成 ON。只在 MDL → Special Functions 增加一列，Switch 選 ON，
     功能 RGB LED，檔案 solis，啟用該列，重複選 On。不要同時設定 Global Functions。
     診斷時可將同一列暫改 locate，檢查完再換回 solis。locate 和 SoliLED 是不同的測試。
-6   V12 模擬器的第七個燈位使用 LED 編號 0。若實機對應不同，請停用自動燈光，
-    或在 SCRIPTS\RGBLED\solis.lua 和 locate.lua 把 LOGO 設成 -1 以略過第七燈。
+6   V12 的電源狀態燈由韌體控制。AUX 0 是額外燈帶通道，無法藉此確認 Logo 會變色。
+    可在 SCRIPTS\RGBLED\solis.lua 和 locate.lua 把 AUX 設成 -1 以略過額外通道。
     開關機及充電期間，原廠韌體可能接管 LED。日出從腳本啟動後開始。
 
 燈光特色
