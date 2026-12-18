@@ -1,0 +1,143 @@
+# AfterGlow Simulator 1.00 繁體中文手冊
+
+**V12 Max · Meridian · 公開版**  
+[English](README.md) · [雙語快速圖解](../Solis-AfterGlow-Quickstart.pdf) · [賽道全圖](Meridian.png) · [版本紀錄](#版本紀錄)
+
+選 **ARCADE**，打開 **GlowFly**，就能直接用遙控器飛。內建五吋 Sport、涵道 Whoop、五個練習起點和一條 25 個檢查點的計時賽道。無須連接電腦模擬器，也不用先裝 Solis。若要看電腦模擬器的搖桿輸入，請用另一個名為 **SIM** 的模型和 **Solis** Widget。
+
+| GATES 起點 | RUSH 六連門 | HIGH 上層門 |
+| --- | --- | --- |
+| ![第一組門和地面路線](Screens/AfterGlow-Gate.png) | ![夕陽下的直線低飛](Screens/AfterGlow-Sunset.png) | ![進入上層門](Screens/AfterGlow-High.png) |
+| 金色箭頭指向下一個引導點。 | 先把遠方的門框對齊再加速。 | 進雙層門前先爬高。 |
+
+截圖取自公開版 Lua 程式，以模擬搖桿輸入和 320 × 240 畫面重播。字型、線條和實機可能略有差異。
+
+## 安裝與更新
+
+適用目標為 HelloRadioSky V12 Max、EdgeTX 2.12.6、320 × 240 彩色螢幕。以下操作以 Mode 2 為例。
+
+1. 飛機斷電，備份 SD 卡和模型。接上 USB，選 **USB Storage (SD)**。請勿操作 `EDGETX_UF2`。
+2. 解壓縮，把 `COPY/` **裡面**的資料夾合併到 SD 卡根目錄，保留其他檔案。只裝遊戲時只需 `COPY/WIDGETS/GlowFly/`。卡內應是 `/WIDGETS/GlowFly/main.lua` 加上同層另外七個 Lua 檔。安全退出後重開機。
+3. 新建空白模型，名稱必須是 **ARCADE**。確認 **Internal RF 與 External RF 都是 OFF**，接收機未連線。遊戲會檢查模型名稱、兩個模組狀態及 RSSI 是否為零，無法替你關閉 RF。
+4. 在 **UI Setup** 選 1×1 全螢幕，隱藏頂列、微調、滑桿與飛行模式，從 **Setup widgets** 加入 **GlowFly**。
+5. 若要使用六顆燈鍵，進入 ARCADE 的 **MDL → Model Setup → Customizable Switches**。獨立按鍵可設為 **Group ---、Type Toggle**，開啟 ON 和 OFF 兩個顏色的 **Lua Override**。檢查 Special Functions 和 Global Functions，避免同時執行其他 RGB 腳本。想保留其他燈效就開啟 `NoLED`。
+
+**第一次安裝也可以用空白範本。** [Template/model912.yml](Template/model912.yml) 已設定單格全螢幕、六顆獨立燈鍵，九個動作皆未綁定。若要用它代替步驟 3–5，請先確認 `/MODELS/` 裡沒有 ARCADE，選一個**未使用的模型編號**再複製。重開機後從 All Models 選 ARCADE，先確認內外 RF 皆關閉。範本只做過檔案結構驗證。若未出現在清單中，改用手動安裝即可。
+
+**從個人版更新**時先切離 ARCADE。把舊版 GlowFly 整個資料夾移到電腦備份，換入新版八個 Lua 檔，避免混入舊的 `.luac`。保留原本模型和 Widget，15 個設定欄位的順序沿用舊版。不要用範本蓋掉原模型。曾依靠程式自動補回的開關，更新後需要明確指定一次。
+
+## 自訂按鍵
+
+| 首次開啟 | 兩個動作衝突 | 關閉搖桿快捷鍵 |
+| --- | --- | --- |
+| ![請先選擇 Arm](Screens/AfterGlow-Setup.png) | ![Reset 和 Arm 使用同一開關](Screens/AfterGlow-Conflict.png) | ![指定 Reset 或關掉 NoSticks](Screens/AfterGlow-Reset.png) |
+| 先綁 Arm 就能開始。 | 畫面列出衝突的兩個欄位。 | 綁定 Reset，或關閉 NoSticks。 |
+
+在 ARCADE 首頁**長按滾輪，等外框出現後放開，再短按一次**。選 **Widget settings**，移到要改的欄位，按滾輪並撥動想使用的位置，或從選單選取。再次按滾輪確認，按 **RTN** 返回。用 **Clear** 解除綁定。EdgeTX 會把設定存在這個模型的 Widget 裡。畫面上的箭頭和手持時的方向可能不同，請看實際觸發結果。
+
+| 欄位 | 用途 | 建議配置 |
+| --- | --- | --- |
+| `Arm` | OFF 切換到 ON 才啟動模擬馬達。解除後停槳。 | 單獨一顆可保持位置的開關 |
+| `Angle` | 啟用自穩。兩個模式都沒選時就是 AIR。 | 另一顆三段開關的其中一段 |
+| `CrashFlip` | 解除 Arm、倒扣停穩後啟動翻機。 | 與 Angle 同桿的另一段，留一段給 AIR |
+| `Reset` | 回到目前起點，結束當圈並重新計分。 | 容易按到的瞬時鍵 |
+| `Prev`、`Next` | 前一個、下一個練習起點，重新計分。 | 兩顆獨立鍵或第三顆三段開關的兩端 |
+| `Tune` | 在 Sport 和 Whoop 之間切換，回到起點。 | 瞬時鍵 |
+| `Pause` | 飛行或救機時暫停，再觸發一次繼續。 | 瞬時鍵 |
+| `FPS` | 開關有效時顯示刷新率與該秒最慢幀時間。 | 可保持位置的開關 |
+
+新安裝九個位置都留空。保留搖桿快捷操作時，**只有 Arm 必填**。Arm 獨占一個實體開關。Angle 和 CrashFlip 可以共用一顆三段開關的兩個不同正向位置。其他動作不要和 Arm 或模式共用。程式會檢查重複位置與反相衝突。若使用邏輯開關，請自行確認條件不會同時觸發。
+
+| 選項 | 效果 |
+| --- | --- |
+| `Whoop` | 每次進入預選 Whoop。關閉時為 Sport。Tune 只改變當次選擇。 |
+| `NoSticks` | 關閉搖桿快捷操作，保留四軸飛行控制。請先綁 Reset。 |
+| `FreeOnly` | 關閉計時與引導，保留雙向穿門計分。 |
+| `Mute`、`LiteSnd` | 關閉馬達聲或縮小音高範圍。第一次請先調低音量。 |
+| `NoLED` | 關閉遊戲燈效。 |
+
+**預設搖桿快捷操作**都要先解除 Arm、收油到底。
+
+- 在起點把 Roll 向左或右打滿，切換起點。每次操作後回中。
+- FPS 沒有指定開關時，在起點把 Yaw 向右打滿 0.8 秒，重複一次即可關閉。
+- 重置時把 Yaw 向左打滿 1 秒，回起點後放開。倒扣且未綁 CrashFlip 時也能用。
+
+## 起飛與飛行
+
+| AIR | ANGLE | 已解鎖 |
+| --- | --- | --- |
+| ![AIR 模式待命](Screens/AfterGlow-Ready.png) | ![ANGLE 模式待命](Screens/AfterGlow-Angle.png) | ![解鎖後等待推油](Screens/AfterGlow-Armed.png) |
+| 右桿回中停止旋轉，保留傾角。 | 右桿回中逐漸回正，高度仍由油門控制。 | 看到 ARMED 後再補油。 |
+
+1. 解除 Arm，關閉 CrashFlip，收油到底，右桿回中。等至少 0.15 秒，看到 **ARM AIR** 或 **ARM ANGLE** 才解鎖。若載入時已在解鎖位置，請先切回 OFF。
+2. Mode 2 左桿上下是油門、左右是 Yaw，右桿上下是 Pitch、左右是 Roll。先在 GATES 用 ANGLE 起飛，補到略高於懸停點，再慢慢退回懸停油門。相機有仰角，機身水平時地平線會在畫面中心下方。
+3. 空中可切 AIR 和 ANGLE。誤觸 CrashFlip 會顯示 **FLIP LOCKED**，保留原本飛行模式。暫停時變更 Arm 或 CrashFlip 可能讓恢復後的模擬馬達停轉。切到背景或刷新中斷超過 240 ms 會回起點。
+4. 結束時先收油、解除 Arm。下次實飛前，切回正確的飛行模型，完成平常的飛前檢查再接飛機電池。
+
+## 撞擊與翻機
+
+撞到門框或牆壁時，**HIT ARMED** 表示馬達還有動力。可以反打拉平、補油救回來。手動解除 Arm 後，機體會沿原本動量翻滾或滑行。正放停穩可以直接低油門重新解鎖。倒扣時照以下順序操作。
+
+| 1 · 等待停穩 | 2 · 選 CrashFlip | 3 · 撥右桿 |
+| --- | --- | --- |
+| ![INVERTED 和 SELECT FLIP](Screens/AfterGlow-Inverted.png) | ![ARM FLIP](Screens/AfterGlow-Flip.png) | ![MOVE R STICK](Screens/AfterGlow-Turtle.png) |
+| 收油、解除 Arm，先留在 AIR。 | 看到 ARM FLIP，右桿回中，再解鎖。 | 右桿推過半程後回中。 |
+| **4 · 等待翻正** | **5 · 切回 AIR** | **6 · 原地續飛** |
+| ![FLIPPING](Screens/AfterGlow-Flipping.png) | ![SELECT AIR](Screens/AfterGlow-Upright.png) | ![UPRIGHT 和 ARM AIR](Screens/AfterGlow-Rest.png) |
+| 若仍倒扣，右桿回中後換方向。 | 先退出 CrashFlip，再關 Arm。 | 收油到底，重新解鎖後起飛。 |
+
+原地救機可繼續當圈，救機時間會計入圈速。若不想救機，按 Reset，或在解除 Arm 並收油後，將 Yaw 向左打滿 1 秒。
+
+## Meridian 計時賽
+
+[![Meridian 賽道、屋頂俯衝、雙門繞柱和 Split-S](Meridian.png)](Meridian.png)
+
+從 **GATES** 朝北穿過 01 開始計時。左上是圈速和下一個必經檢查點，右上是引導點與距離。青綠線沿地面繪製，高度請看金色標記。下方依序是 ALT 高度、THR 油門百分比和 SPD 三維速度。
+
+| 檢查點 | 路線 |
+| --- | --- |
+| 01–04 | 連過兩門後拉高，從 8.4 m 高的機庫屋頂向下穿過 10 × 10 m 開口，再從北側飛出左轉。 |
+| 05–07 | 向西穿 TWIN A，順時針繞橘柱，從柱北側往東飛過 06 虛擬線，高度保持在 17 m 以內，再往西穿 TWIN B。 |
+| 08–16 | 南下穿交錯門，在西南方迴轉，向北低飛穿過 RUSH 六道門和橋下。 |
+| 17–22 | 沿北側長直線向東，再轉往南，穿越 SPIRE 下層通道。 |
+| 23–25 | 向北穿上門 11–18 m，反向往南穿下門 0–7 m。向西穿 25，再朝北通過 01 完成整圈。 |
+
+判定看順序與方向，特技手法可自行選擇。**WRONG WAY** 表示反向穿門，繞回正向補過即可。五個起點是 **GATES、HANGAR、ORBIT、RUSH、SPIRE**。ORBIT 練習柱和計時圈的繞柱位置不同。SPIRE 練習起點朝向與計時圈相反。
+
+PB 是當次遊戲的最佳圈，兩種機型分開保存。分段負數表示比最佳圈同一段更快。暫停不計時。重置、換起點或換機會中止當圈。重新載入 Widget 或關機後紀錄清除。
+
+## 機型與油門
+
+| 水平飛行 | Sport 五吋 | Whoop 涵道機 |
+| --- | ---: | ---: |
+| 相機仰角 | 22° | 15° |
+| 懸停油門 | 24% | 32% |
+| 靜止開始，收油至零 1 秒後掉高 | 5.29 m | 6.31 m |
+| 前速 54 km/h，收油至零 1 秒後掉高 | 4.04 m | 5.97 m |
+
+Sport 有前速時可以多滑一段，Whoop 減速和下墜較快。練習時用 ANGLE 升到 8 m，收至一半懸停油門約半秒，再補油煞住下降。用 Tune 換機重試。兩架的 AIR 中心角速度 Roll / Pitch / Yaw 為 140 / 140 / 120 °/s，最大 680 / 680 / 540 °/s，Expo 0.30。ANGLE 最大指令傾角 45°。
+
+Gravity 在低於懸停轉速時加入額外下墜加速度。數字來自機身水平、馬達穩定在懸停轉速時的模擬。遊戲忽略風場、電池壓降、逐槳氣流和永久損傷，不能拿來估算真機救機高度或 PID。
+
+## 常見問題
+
+| 畫面或現象 | 處理方式 |
+| --- | --- |
+| Both RF OFF / No link | 檢查 ARCADE 拼字、兩個 RF 模組及接收機連線。 |
+| Switch conflict / Switch unavailable | 清除列出的欄位，改用可用、彼此獨立的開關。 |
+| ARM OFF、WAIT、THR HIGH、STICKS | 先解除 Arm、收油到底、右桿回中，等提示後再解鎖。 |
+| MOVING、MODE、UPRIGHT、INVERTED | 停槳等穩，先選 AIR，再依機身方向選擇翻機或重新起飛。一次只切一顆開關。 |
+| Switch API required / Check stick inputs | 核對 V12 韌體、ARCADE 設定及搖桿校正。 |
+| Check install 或畫面截斷 | 檢查提示的 Lua 檔、資料夾層級、舊編譯檔和全螢幕設定。 |
+| 按兩次才觸發一次 | 確認 ARCADE 的燈鍵設為獨立 Toggle。FPS 會跟著開關狀態。 |
+| 燈光異常、沒有聲音 | 確認只有一套 RGB 腳本，檢查 Lua Override、NoLED、Mute 和音量。 |
+| 畫面不順 | FPS 為刷新率，旁邊的 ms 是該秒最長刷新間隔。20 FPS 是目標，實際表現以遙控器為準。 |
+
+移除前先解除 Arm，切離 ARCADE，移除畫面上的 GlowFly 和對應資料夾。需要時還原備份。可保留 Solis 和電腦用 SIM 模型。
+
+## 版本紀錄
+
+**1.00 公開版 · 2026 年 12 月 18 日**  
+沿用 Gravity 飛行物理、Meridian 賽道、碰撞續飛、翻機、合成馬達聲與 Solis 六鍵燈效。新增首次設定畫面、九個可清空的動作欄位、具名衝突提示，以及未綁翻機時的重置提示。[原始碼](../COPY/WIDGETS/GlowFly) · [MIT 授權](../LICENSE)
+
+在 `COPY/` 執行 `lua ../AfterGlow/TESTS/run.lua`。桌面 Lua 5.3、5.4 均通過 17 組測試，Sport 重播通過 25 個檢查點，圈速 1:30.17。公開版使用模擬輸入驗證，仍待實機確認幀率、設定保存、開關方向、喇叭和燈效。

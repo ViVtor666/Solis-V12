@@ -1,3 +1,6 @@
 *.wav binary
 *.png binary
 *.lua text eol=lf
+*.zip binary
+*.pdf binary
+AfterGlow/Template/*.yml -text

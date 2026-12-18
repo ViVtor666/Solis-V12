@@ -1,0 +1,25 @@
+AFTERGLOW SIMULATOR 1.00    /    V12 MAX    /    COMMUNITY
+
+Open Solis-AfterGlow-Quickstart.pdf in the ZIP root for the illustrated setup.
+For the full on-radio guide, see AfterGlow/README.md (English),
+AfterGlow/zh-TW.md (繁體中文) and AfterGlow/Meridian.png (circuit).
+
+For Solis dashboard setup, see SOLIS.md in the complete kit.
+
+1. Aircraft off. Back up SD. Merge COPY/WIDGETS/GlowFly into /WIDGETS/GlowFly.
+   Eject and restart. Keep an existing ARCADE model when updating.
+2. New install? Make an empty model named ARCADE. Verify both RF modules OFF
+   and no receiver link. Use GlowFly as one full-screen 320 x 240 widget.
+3. Hold the wheel until outlined, release, press and open Widget settings.
+   Choose Arm and move your dedicated switch to its active position. Confirm.
+   The other eight switches are optional. Press RTN, then release Arm.
+4. Lower throttle and center roll/pitch. Wait for ARM AIR or ARM ANGLE,
+   then engage Arm. Raise throttle gently. For reset, disarm, lower throttle
+   and hold yaw left for one second with stick shortcuts enabled.
+
+飛機斷電，備份 SD 卡，把 COPY 裡的 WIDGETS 合併到磁碟根目錄。安全退出後重開機。
+建立 ARCADE，內外 RF 皆關、無接收機連線，加入全螢幕 GlowFly。
+若已有設定，只換 GlowFly 資料夾，保留模型。不要用空白範本取代個人設定。
+長按滾輪至出現外框，放開再短按，選 Widget settings → Arm。撥到想用的位置，
+按滾輪確認，按 RTN 返回。先解除 Arm，收油到底，右桿回中，看到 ARM AIR 或
+ARM ANGLE 再解鎖。完整圖解見根目錄 PDF 及 AfterGlow/zh-TW.md。
