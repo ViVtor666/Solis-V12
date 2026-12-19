@@ -20,6 +20,25 @@ SCHEMES = {
     -3: (0xFFAD64, 0x080D21),
 }
 
+def verify_signature(path):
+    """Check solid sky and dark mountain detail after V12 RGB565 conversion."""
+    with Image.open(path) as im:
+        assert im.mode == 'RGB' and im.size == (320, 240), path
+        colors = (np.asarray(im, dtype=np.int32) >> [3, 2, 3]) @ [2048, 32, 1]
+    # These strips omit the stars, wordmark, halo and horizon.
+    for sky in (colors[48:140, :72], colors[48:140, -72:]):
+        assert np.all(sky == 0x0021), ('uneven Signature sky', path)
+    assert not np.any(colors == 0x0001), ('near-black green dropout', path)
+    # Check for an isolated dark pixel in a flat area of the foothills.
+    low = colors[215:]
+    c = low[1:-1, 1:-1]
+    neighbors = np.stack((low[1:-1, :-2], low[1:-1, 2:], low[:-2, 1:-1], low[2:, 1:-1]))
+    dark = (c >> 11 <= 1) & (((c >> 5) & 63) <= 3) & ((c & 31) <= 3)
+    single = dark & np.all(neighbors != c, axis=0)
+    for neighbor in neighbors:
+        assert not np.any(single & ((neighbors == neighbor).sum(axis=0) >= 3)), ('shadow speckle', path)
+
+
 def verify_pack(root):
     """When supplied the full archive, also test the optional EdgeTX files."""
     assert len({(a & 0xF8FCF8, b & 0xF8FCF8) for a, b in SCHEMES.values()}) == len(SCHEMES)
@@ -30,6 +49,9 @@ def verify_pack(root):
     # The earlier themes collection supplied a BOOT subdirectory per theme.
     grouped_boot = (root / 'BOOT').is_dir()
     if not grouped_boot:
+        for name in ('splash.png', 'shutdown.png'):
+            verify_signature(root / 'IMAGES' / name)
+        print('PASS Signature RGB565 sky and mountain shadows')
         names = ['slink', 'slost', 'slow', 'smodel', 'ssim']
         names += [prefix + suffix for prefix in ('sarm', 'sdis') for suffix in ('', '2', '3', '4', '5')]
         for name in names:

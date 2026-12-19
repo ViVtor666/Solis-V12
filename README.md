@@ -14,11 +14,11 @@ Follow a flight, check a USB stick input or race through Meridian using the same
 
 | Choose one | Inside the ZIP |
 | --- | --- |
-| **[Complete system · 完整套件](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-AfterGlow-V12-3.7.0-HF3-1.02-Signature.zip)** | Solis 3.7.0 HF3, AfterGlow 1.02 Community, both manuals, six themes and Solis Signature |
-| [Solis 3.7.0 HF3 · 儀表板單獨下載](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-V12-v3.7.0-HF3-Community-Signature.zip) | Flight dashboard, GPS, summaries, PC stick monitor, sounds, optional EdgeTX themes and Solis Signature |
+| **[Complete system · 完整套件](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-AfterGlow-V12-3.7.0-HF3-1.02-Signature-HF1.zip)** | Solis 3.7.0 HF3, AfterGlow 1.02 Community, both manuals, six themes and Solis Signature |
+| [Solis 3.7.0 HF3 · 儀表板單獨下載](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-V12-v3.7.0-HF3-Community-Signature-HF1.zip) | Flight dashboard, GPS, summaries, PC stick monitor, sounds, optional EdgeTX themes and Solis Signature |
 | [AfterGlow 1.02 Community · 模擬器單獨下載](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/AfterGlow-Simulator-V12-v1.02-Community.zip) | The playable FPV simulator, nine assignable switches, Meridian map and replay tests |
 
-**Already running Solis?** [Solis Signature · 只更新開關機圖片](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-Signature-V12-IMAGES.zip) contains just two PNGs. [See the screens and installation steps](#solis-signature).
+**Already running Solis?** [Solis Signature HF1 · 開關機暗部修正](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-Signature-V12-IMAGES-HF1.zip) contains just two PNGs. [See the screens and installation steps](#solis-signature).
 
 **Already on Solis 3.7.0 HF2?** [SIM motion fix only · 三檔修正包](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis3-v3.7.0-HF3-SIM.zip) has three loose files. Copy `main.lua`, `c1.png` and `c3.png` into **`/WIDGETS/Solis3/`**. This leaves the playable simulator and your bindings alone. Earlier versions should use the full Solis download.
 
@@ -32,9 +32,13 @@ Widget screenshots below come from the shipped Lua widgets running with simulate
 | :---: | :---: |
 | ![Gold Solis emblem above the first light in the mountains](COPY/IMAGES/splash.png) | ![Simulated EdgeTX countdown over the same valley at dusk](Preview/v37/signature-countdown.png) |
 
+**Signature HF1** fixes speckling in the dark sky and mountain shadows on the V12 Max. If you already use Signature, update both PNGs.
+
 All six themes share one fixed pair of images. The sun rises over the mountains at startup and the last light fades in the same valley at shutdown. Keys **4 / 5** still switch the widget theme. EdgeTX draws the power symbol and timer over the [shutdown background](COPY/IMAGES/shutdown.png). The preview on the right simulates the countdown. The firmware controls the final power screen.
 
-**Install just the artwork.** Back up `/IMAGES/splash.png` and `/IMAGES/shutdown.png` on your SD card. Open the [two-file ZIP](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-Signature-V12-IMAGES.zip) or `COPY/IMAGES` in either Solis package. Copy both PNGs into the existing `/IMAGES/` folder, replacing only the two matching files. Eject safely and restart. To undo the change, restore both originals.
+**Install just the artwork.** Back up `/IMAGES/splash.png` and `/IMAGES/shutdown.png` on your SD card. Open the [two-file ZIP](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-Signature-V12-IMAGES-HF1.zip) or `COPY/IMAGES` in either Solis package. Copy both PNGs into the existing `/IMAGES/` folder, replacing only the two matching files. Eject safely and restart. To undo the change, restore both originals.
+
+**Signature HF1** 修正 V12 Max 開關機時天空和山腳的暗色雜點。已安裝前一版的使用者只需要更新兩張 PNG。
 
 **六個主題共用一組開關機畫面。** 開機是晨光，關機是同一片山谷的餘暉。按 **4 / 5** 仍可切換 Widget 主題。右圖是關機倒數模擬，電源符號、倒數環和最後一幕由 EdgeTX 繪製。
 
@@ -312,6 +316,7 @@ Remove propellers for bench checks. Confirm the aircraft model, switches, cell c
 
 | Version | Highlights |
 | --- | --- |
+| **Signature HF1** | Corrected RGB565 shadow colors in both PNGs. Dashboard and simulator code unchanged. |
 | **Solis Signature** | One startup and shutdown pair for every theme. Only the two images change on the SD card. |
 | **Solis 3.7.0 HF3** | Animated Daybreak flock, clean Aurora sky, a single moving meteor and a clean Still mode. |
 | **HF2** | Pixel-art PC SIM landscapes, sparse Eclipse sky and a new coral Apex summit. |
