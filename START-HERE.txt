@@ -1,4 +1,4 @@
-Solis 3.7.0 HF4 + AfterGlow 1.02 Community
+Solis 3.7.0 HF5 + AfterGlow 1.02 Community
 HelloRadioSky V12 Max  /  EdgeTX  /  320 x 240
 
 Open Solis-AfterGlow-Quickstart.pdf for the illustrated guide.

@@ -1,16 +1,17 @@
-Solis 3.7.0 HF4 + AfterGlow 1.02 Community  |  HelloRadioSky V12 Max
+Solis 3.7.0 HF5 + AfterGlow 1.02 Community  |  HelloRadioSky V12 Max
 
 Desktop validation
 ------------------
 Solis was executed under Lua 5.3 with simulated EdgeTX APIs, telemetry and
 a 320 x 240 RGB565 display. The test suite checks asset selection, screen
 coverage, orientation, live data, offline recall, model transitions and RGB.
-31 navigation cases, 144 appearance cases and 4,710 seven-slot LED frames
+31 navigation cases, 150 appearance cases and 4,710 seven-slot LED frames
 passed. The six themes are Orbit, Aurora, Eclipse, Daybreak, Apex and Canopy.
 
 The default theme test loads distinct flight and SIM settings. It checks
-SW4 and SW5, model reload, in-place option changes, pre-existing SysSync
-palettes and live palette changes with RGB888 and RGB565 theme keys.
+SW4 and SW5, model reload and in-place option changes. The independent
+theme tests also check that neither RGB888 nor RGB565 system colors are
+read. The option tests cover tip duration and shortcut slot compatibility.
 
 The SIM sky test exercises a complete 22 s flight of the Daybreak flock,
 both pan limits and the full 4.77 s Aurora cycle. It checks the background

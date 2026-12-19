@@ -71,7 +71,7 @@ def verify_pack(root):
         entries = re.findall(r'^[ \t]+([A-Z0-9_]+):[ \t]+0x([a-fA-F0-9]{6})[ \t]*$', source, re.M)
         data = {key: int(value, 16) for key, value in entries}
         assert set(data) == colors and len(entries) == len(colors), ('theme colors', name)
-        assert (data['FOCUS'], data['PRIMARY2']) == SCHEMES[theme], ('wrong SysSync colors', name)
+        assert (data['FOCUS'], data['PRIMARY2']) == SCHEMES[theme], ('unexpected menu palette', name)
         images = [palette / 'logo.png', palette / 'background_320x240.png']
         if grouped_boot or theme == 1:
             images.extend([boot / 'splash.png', boot / 'shutdown.png'])
@@ -155,9 +155,9 @@ class Appearance:
 
     def run(self):
         cases = self.scenario()
-        assert len(cases) == 22, 'incomplete appearance fixture'
+        assert len(cases) == 23, 'incomplete appearance fixture'
         for case in cases:
-            for compact in ((False, True) if case in ('sync', 'default_theme') else (False,)):
+            for compact in ((False, True) if case in ('independent', 'default_theme') else (False,)):
                 for i, name in enumerate(THEMES, 1):
                     try:
                         self.scenario(case, i, compact)

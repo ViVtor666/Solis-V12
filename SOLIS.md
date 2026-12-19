@@ -1,4 +1,4 @@
-# Solis 3.7.0 HF4 · V12 Max field guide
+# Solis 3.7.0 HF5 · V12 Max field guide
 
 [Downloads](README.md#downloads) · [繁體中文](SOLIS.zh-TW.md) · [Install](#install) · [Six keys](#six-keys) · [Flight](#flight-dashboard) · [GPS](#gps-navigation) · [Summary](#flight-summary) · [PC simulator](#pc-simulator)
 
@@ -74,7 +74,7 @@ A link change returns to HOME once. You can then reopen the map or data. A repor
 
 Choose **Widget Settings → Default Theme** on each model, including `SIM`. The choice appears immediately and returns whenever you reload the model or restart the radio. A firmware that omits display labels may show `Theme` in the same slot. Keys **4 / 5** change the current view temporarily. They leave the saved number alone.
 
-With `SysSync` on, the system palette at model entry leaves the saved default in place. Selecting another recognized Solis palette under **SYS → Themes → Set Active** during the session updates the view. An unknown palette restores the model default. The Signature power screens stay fixed.
+The EdgeTX menu palette and Signature power screens are independent of Solis. The **Theme tip (s)** field sets how long the theme name appears when using 4 / 5 on the ground. Leave it at 0 for the original 1.4 seconds, or choose 1–5 seconds. The existing KeyHint and NoKeys settings keep their positions.
 
 ## Flight dashboard
 

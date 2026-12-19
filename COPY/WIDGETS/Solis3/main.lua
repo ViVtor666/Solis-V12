@@ -1,4 +1,4 @@
--- SOLIS / 3.7.0 HF4 · Model defaults   EdgeTX 320 x 240   Betaflight + ExpressLRS 3.x
+-- SOLIS / 3.7.0 HF5 · Model defaults   EdgeTX 320 x 240   Betaflight + ExpressLRS 3.x
 -- Derived from V12FlightTest 1.1 by Lucas Weakley (MIT). See LICENSE.txt.
 -- Rendered at native resolution. No changes to model, outputs or radio settings.
 local NAME = "Solis3"
@@ -21,7 +21,8 @@ local options = {
   { "ArmCH", VALUE, 0, -1, 16 },        -- 0 = CH5, -1 = no local stick hint, otherwise channel number
   {"Theme",VALUE,1,1,6}, -- Orbit / Aurora / Eclipse / Daybreak / Apex / Canopy
   {"MapKey",SWITCH or SOURCE,0}, -- edge toggles, zero = no assignment
-  {"SysSync",BOOL,0}, -- follow changes made in this model session
+  -- Slot 18 changes type so the old checkbox resets to 0. Do not shift 19/20.
+  {"TipSec",VALUE,0,0,5}, -- theme name only, 0 = original 1.4 seconds
   {"KeyHint",BOOL,1}, -- show the close hint inside the open GPS / data guide
   {"NoKeys",BOOL,0}, -- disable automatic six-button shortcuts
 
@@ -396,28 +397,10 @@ end
 -- shared alarm colors only. Per-model caches are invalidated on change.
 local common = C
 local looks={}
--- Cache native color keys. Keep S35 Original working as the slot-1 alias.
-local scheme={
-  {rgb(0x68D7FF),rgb(0x020A12)}, {rgb(0x47F5CE),rgb(0x03191B)},
-  {rgb(0xFFD15E),rgb(0x130D06)}, {rgb(0xFF993D),rgb(0x071C37)},
-  {rgb(0xD3A2FF),rgb(0x110D28)}, {rgb(0xFF947E),rgb(0x0C090E)},
-  {rgb(0xD8ED8A),rgb(0x050E0A)}
-}
 -- EdgeTX saves option 16 by slot. Relabel it without changing its Lua key.
 local function translate(key)
   if key=="Theme" then return "Default Theme" end
-end
-local function systemLook(w)
-  local sync=opt(w,"SysSync",0)
-  if sync~=1 and sync~=true then return nil end
-  if lcd.getColor and COLOR_THEME_FOCUS and COLOR_THEME_PRIMARY2 then
-    local a,b=lcd.getColor(COLOR_THEME_FOCUS),lcd.getColor(COLOR_THEME_PRIMARY2)
-    if a==rgb(0xFFAD64) and b==rgb(0x080D21) then return 1 end
-    for i=1,#scheme do
-      if i~=5 and a==scheme[i][1] and b==scheme[i][2] then return i end
-    end
-  end
-  return 0
+  if key=="TipSec" then return "Theme tip (s)" end
 end
 local function setLook(w,restart,preview)
   -- Saved slots 1..6 map to artwork 1..4,6,7. Accept old Canopy slot 7.
@@ -425,16 +408,13 @@ local function setLook(w,restart,preview)
   if type(id)~="number" or id<1 or id>7 or id%1~=0 then id=1 end
   if id==5 or id==6 then id=id+1 end
   -- The firmware can reuse the same options table on update. Keep the
-  -- previous value separately. The palette at entry is only a baseline.
-  local system=systemLook(w)
+  -- previous value separately. Only a model change or a new default resets the preview.
   if restart or w.savedLook~=id then
     w.preview=nil
   elseif preview then
     w.preview=preview
-  elseif system~=w.lastSystem then
-    w.preview=system and system>0 and system or nil
   end
-  w.savedLook,w.lastSystem=id,system
+  w.savedLook=id
   id=w.preview or id
   local d=w.d
   if d.theme~=id-1 then
@@ -705,7 +685,11 @@ local function controls(w,d,sim)
     local choice=(d.theme+step)%7+1
     if choice==5 then choice=5+step end
     setLook(w,false,choice)
-    if not sim and not (n and n.active) then d.note,d.noteUntil=titles[d.theme+1],d.now+140 end
+    if not sim and not (n and n.active) then
+      local sec=opt(w,"TipSec",0)
+      local ticks=type(sec)=="number" and sec>=1 and sec<=5 and sec*100 or 140
+      d.note,d.noteUntil=titles[d.theme+1],d.now+ticks
+    end
   elseif (k==2 or k==3) and not n then
     d.note,d.noteUntil="NAV ERR",d.now+140
   elseif k==3 and not n.run then
@@ -768,7 +752,7 @@ local function poll(w,now)
     d.date=fmt("%02d/%02d",date.mon,date.day)
     d.time=fmt("%02d:%02d",date.hour,date.min)
     w.headerAt=now
-    setLook(w,entering)
+    if entering then setLook(w,true) end
   end
   d.name=w.modelName
   d.modelKey=w.modelKey

@@ -9,8 +9,10 @@ if compact then
   end
 end
 local current=0
+local reads=0
 COLOR_THEME_FOCUS,COLOR_THEME_PRIMARY2=117,182
 function lcd.getColor(key)
+  reads=reads+1
   local color=schemes[current]
   if key==COLOR_THEME_FOCUS then return lcd.RGB(color[1]) end
   if key==COLOR_THEME_PRIMARY2 then return lcd.RGB(color[2]) end
@@ -62,12 +64,12 @@ function getSourceValue(key)
   return v,v~=nil,not (name=='FM' and stale)
 end
 local widget,w,options
-local function new(theme,sync,arm,channel)
+local function new(theme,arm,channel)
   stale,modelName,file=false,'Seeker 3','tracker-01.yml'
   now,rssi=0,0
   samples={TxBt=7.96,ele=0,rud=0,ail=0,thr=-1024,ch5=-1024,ch9=-1024,lamp=0}
   samples['ch'..(channel or 5)]=arm and 1024 or -1024
-  options={Theme=theme,Cells=4,SysSync=sync or 0,ArmCH=channel or 0,LampTest=ids.lamp}
+  options={Theme=theme,Cells=4,ArmCH=channel or 0,LampTest=ids.lamp}
   widget=dofile(root..'/WIDGETS/Solis3/main.lua')
   w=widget.create({w=320,h=240,x=0,y=0},options,"/WIDGETS/Solis3/")
 end
@@ -88,13 +90,14 @@ local function step(ticks,expect,page,theme,event)
   if drawing then rows={} clearScreen() end
   rest,rep,nav,night,coast,scope=nil,nil,nil,nil,nil,nil
   widget.refresh(w,event or 0,event and {x=150,y=115} or nil)
+  assert(reads==0,'Solis read the system palette')
   assert(w.driver and applied>0,'missing LED driver')
   if expect~=nil then
     assert((rest~=nil)==expect,string.format('t=%d expected standby=%s observed %s',now,tostring(expect),tostring(rest)))
   end
   if page then
     local id=skins[theme]
-    assert(w.d.theme==id,string.format('t=%d SysSync expected theme=%d got=%d',now,theme,w.d.theme+1))
+    assert(w.d.theme==id,string.format('t=%d expected theme=%d got=%d',now,theme,w.d.theme+1))
     for _,row in pairs(rows) do
       assert(not string.find(row,'LINK HOLD',1,true),'removed LINK HOLD legend returned')
       if w.d.lost and not w.d.test and not w.sim then
@@ -217,7 +220,7 @@ function tests.hazards(theme)
 end
 function tests.arm_high(theme)
   for _,channel in ipairs({5,9}) do
-    new(theme,nil,true,channel)
+    new(theme,true,channel)
     step(0,true,'rest',theme)
     assert(w.d.beforeLink and w.d.txArmOn)
     hold(450,true)
@@ -311,21 +314,18 @@ function tests.test_and_sim(theme)
   assert(not w.sim and not w.d.lost,'SIM obscured a live connection')
 end
 local function cycle(page,manual)
-  -- Last four values are two hybrids, S35 Original and an unknown scheme.
   for _,i in ipairs({1,2,3,4,5,6,1,-1,-2,-3,-4,0}) do
     current=i
-    local expected=i==-3 and 1 or i>=1 and i or manual
     hold(110,page=='rest')
-    if i==-4 then
-      assert(w.d.theme==0 or w.d.theme==skins[manual], 'stale Midnight selection')
-      expected=w.d.theme==0 and 1 or manual
-    end
-    step(5,page=='rest',page,expected)
+    step(5,page=='rest',page,manual)
   end
 end
-function tests.sync(theme)
+function tests.independent(theme)
   current=3
-  new(theme,1)
+  new(theme)
+  -- An old options table must have no effect, even when the old flag was set.
+  options.SysSync=1
+  widget.update(w,options)
   step(0,true,'rest',theme)
   hold(110,true)
   step(5,true,'rest',theme)
@@ -348,13 +348,13 @@ function tests.sync(theme)
 end
 function tests.fallback(theme)
   current=theme%themeCount+1
-  new(theme,0)
+  new(theme)
   step(0,true,'rest',theme)
   lcd.getColor=nil
-  new(theme,1)
+  new(theme)
   step(0,true,'rest',theme)
   COLOR_THEME_FOCUS,COLOR_THEME_PRIMARY2=nil,nil
-  new(theme,true)
+  new(theme)
   step(0,true,'rest',theme)
 end
 function tests.vista(theme)
@@ -424,7 +424,7 @@ function tests.recall(theme)
   SWITCH=19
   local down=false
   function getSwitchValue(k) assert(k==37) return down end
-  new(theme,1)
+  new(theme)
   options.MapKey=37
   widget.update(w,options)
   step(0,true,'rest',theme)
@@ -630,7 +630,7 @@ function tests.default_theme(theme)
   end
   function getVersion() return '2.12','HRS-V12' end
   current=third
-  new(theme,1)
+  new(theme)
   local zone={w=320,h=240,x=0,y=0}
   local function show(page,expect)
     step(5,page=='rest',page,expect)
@@ -661,7 +661,7 @@ function tests.default_theme(theme)
   widget.update(w,options)
   hold(125,true)
   show('rest',back)
-  -- In-place Theme edit takes effect despite both SW4 and active SysSync.
+  -- An in-place edit takes priority over SW4.
   options.Theme=other
   widget.update(w,options)
   assert(w.d.theme==skins[other],'model default ignored in same options table')
@@ -688,10 +688,14 @@ function tests.default_theme(theme)
   enter('Seeker 3','model-copy.yml',flight,'rest')
   key('SW4','rest',theme)
   enter('SIM','sim.yml',simulator,'sim')
-  -- An actual palette change during the session can still be followed.
+  -- A menu theme change must leave the SIM default and its preview alone.
   current=other
   hold(105,false)
-  show('sim',other)
+  show('sim',back)
+  key('SW5','sim',theme)
+  current=third
+  hold(105,false)
+  show('sim',theme)
   enter('Seeker 3','model-copy.yml',flight,'rest')
   options.SysSync=0
   widget.update(w,options)
@@ -704,11 +708,40 @@ function tests.default_theme(theme)
   assert(flight.Theme==other and simulator.Theme==back)
 end
 
+function tests.key_slots(theme)
+  keys[#keys+1]='SW5'
+  ids.SW5=#keys
+  function getVersion() return '2.12','HRS-V12' end
+  new(theme)
+  for _,off in ipairs({0,1}) do
+    for _,hint in ipairs({0,1}) do
+      for _,sec in ipairs({0,1,5}) do
+        options.NoKeys,options.KeyHint,options.TipSec=off,hint,sec
+        samples.SW5=-1024
+        w=widget.create({w=320,h=240,x=0,y=0},options,'/WIDGETS/Solis3/')
+        step(5,true)
+        assert(w.d.keyHint==(hint==1))
+        samples.SW5=1024
+        step(5,true)
+        if off==1 then
+          assert(w.d.theme==skins[theme] and not w.d.noteUntil)
+        else
+          assert(w.d.theme==skins[theme%themeCount+1])
+          assert(w.d.noteUntil-now==(sec==0 and 140 or sec*100))
+        end
+      end
+    end
+  end
+end
+
 function tests.options(theme)
   new(theme)
   local item=widget.options[16]
   assert(item[2]==VALUE and widget.translate(item[1],'EN')=='Default Theme','missing default setting')
-  assert(widget.translate('Solis3','EN')==nil and widget.options[18][1]=='SysSync','settings compatibility')
+  assert(widget.translate('Solis3','EN')==nil and widget.options[18][1]=='TipSec','settings compatibility')
+  for _,v in ipairs(widget.options) do assert(v[1]~='SysSync','retired switch present') end
+  assert(widget.options[18][2]==VALUE and widget.options[18][3]==0,'slot 18 must reset')
+  assert(widget.options[19][1]=='KeyHint' and widget.options[20][1]=='NoKeys')
   assert(item[1]=='Theme' and item[3]==1 and item[4]==1 and item[5]==themeCount,'theme range or position')
   step(0,true,'rest',theme)
   for _,value in ipairs({0,themeCount+2,-1,1.5,false,'2'}) do
