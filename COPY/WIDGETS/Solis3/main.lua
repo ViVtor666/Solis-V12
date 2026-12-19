@@ -1,4 +1,4 @@
--- SOLIS / 3.7.0 HF3 · Orbit   EdgeTX 320 x 240   Betaflight + ExpressLRS 3.x
+-- SOLIS / 3.7.0 HF4 · Model defaults   EdgeTX 320 x 240   Betaflight + ExpressLRS 3.x
 -- Derived from V12FlightTest 1.1 by Lucas Weakley (MIT). See LICENSE.txt.
 -- Rendered at native resolution. No changes to model, outputs or radio settings.
 local NAME = "Solis3"
@@ -21,7 +21,7 @@ local options = {
   { "ArmCH", VALUE, 0, -1, 16 },        -- 0 = CH5, -1 = no local stick hint, otherwise channel number
   {"Theme",VALUE,1,1,6}, -- Orbit / Aurora / Eclipse / Daybreak / Apex / Canopy
   {"MapKey",SWITCH or SOURCE,0}, -- edge toggles, zero = no assignment
-  {"SysSync",BOOL,0}, -- inherit Solis system palette, fall back to Theme
+  {"SysSync",BOOL,0}, -- follow changes made in this model session
   {"KeyHint",BOOL,1}, -- show the close hint inside the open GPS / data guide
   {"NoKeys",BOOL,0}, -- disable automatic six-button shortcuts
 
@@ -403,23 +403,39 @@ local scheme={
   {rgb(0xD3A2FF),rgb(0x110D28)}, {rgb(0xFF947E),rgb(0x0C090E)},
   {rgb(0xD8ED8A),rgb(0x050E0A)}
 }
-local function setLook(w)
-  -- The UI uses slots 1..6. Skin files retain their legacy indices.
-  -- Only translate the saved option. SysSync and padTheme are already mapped.
-  local id=opt(w,"Theme",1)
-  if id==5 or id==6 then id=id+1 end
+-- EdgeTX saves option 16 by slot. Relabel it without changing its Lua key.
+local function translate(key)
+  if key=="Theme" then return "Default Theme" end
+end
+local function systemLook(w)
   local sync=opt(w,"SysSync",0)
-  if (sync==1 or sync==true) and lcd.getColor and COLOR_THEME_FOCUS and COLOR_THEME_PRIMARY2 then
+  if sync~=1 and sync~=true then return nil end
+  if lcd.getColor and COLOR_THEME_FOCUS and COLOR_THEME_PRIMARY2 then
     local a,b=lcd.getColor(COLOR_THEME_FOCUS),lcd.getColor(COLOR_THEME_PRIMARY2)
-    if a==rgb(0xFFAD64) and b==rgb(0x080D21) then id=1
-    else
-      for i=1,#scheme do
-        if i~=5 and a==scheme[i][1] and b==scheme[i][2] then id=i break end
-      end
+    if a==rgb(0xFFAD64) and b==rgb(0x080D21) then return 1 end
+    for i=1,#scheme do
+      if i~=5 and a==scheme[i][1] and b==scheme[i][2] then return i end
     end
   end
-  if w.padTheme then id=w.padTheme end
-  if type(id)~="number" or id<1 or id==5 or id>#scheme or id%1~=0 then id=1 end
+  return 0
+end
+local function setLook(w,restart,preview)
+  -- Saved slots 1..6 map to artwork 1..4,6,7. Accept old Canopy slot 7.
+  local id=opt(w,"Theme",1)
+  if type(id)~="number" or id<1 or id>7 or id%1~=0 then id=1 end
+  if id==5 or id==6 then id=id+1 end
+  -- The firmware can reuse the same options table on update. Keep the
+  -- previous value separately. The palette at entry is only a baseline.
+  local system=systemLook(w)
+  if restart or w.savedLook~=id then
+    w.preview=nil
+  elseif preview then
+    w.preview=preview
+  elseif system~=w.lastSystem then
+    w.preview=system and system>0 and system or nil
+  end
+  w.savedLook,w.lastSystem=id,system
+  id=w.preview or id
   local d=w.d
   if d.theme~=id-1 then
     d.theme=floor(id)-1
@@ -686,9 +702,9 @@ local function controls(w,d,sim)
     if not close then d.helpUntil=d.now+600 end
   elseif k==4 or k==5 then
     local step=k==4 and -1 or 1
-    w.padTheme=(d.theme+step)%7+1
-    if w.padTheme==5 then w.padTheme=5+step end
-    setLook(w)
+    local choice=(d.theme+step)%7+1
+    if choice==5 then choice=5+step end
+    setLook(w,false,choice)
     if not sim and not (n and n.active) then d.note,d.noteUntil=titles[d.theme+1],d.now+140 end
   elseif (k==2 or k==3) and not n then
     d.note,d.noteUntil="NAV ERR",d.now+140
@@ -714,7 +730,7 @@ local function create(zone,options,path)
 end
 local function update(w,options)
   w.options=options
-  w.padTheme,w.d.helpUntil,w.d.noteUntil,w.d.keyFlash=nil,nil,nil,nil
+  w.d.helpUntil,w.d.noteUntil,w.d.keyFlash=nil,nil,nil
   pcall(bindPad,w)
   -- Retain the loss latch and clock across changes of appearance.
   if not w.driver then w.tried=nil
@@ -740,19 +756,19 @@ local function poll(w,now)
     w.modelName=name~="" and name or "MODEL"
     local id=info and info.filename
     local modelKey=(id and id~="" and id) or w.modelName
-    if w.modelKey and w.modelKey~=modelKey then
-      w.seenLink,w.noNavLink,w.padTheme=nil,nil,nil
+    local entering=w.modelKey~=modelKey
+    if w.modelKey and entering then
+      w.seenLink,w.noNavLink=nil,nil
       d.labelArmAt=nil
       d.vista,d.helpUntil,d.noteUntil,d.keyFlash=nil,nil,nil,nil
       pcall(bindPad,w)
-      setLook(w)
     end
     w.modelKey=modelKey
     local date=getDateTime()
     d.date=fmt("%02d/%02d",date.mon,date.day)
     d.time=fmt("%02d:%02d",date.hour,date.min)
     w.headerAt=now
-    if opt(w,"SysSync",0)==1 or opt(w,"SysSync",0)==true then setLook(w) end
+    setLook(w,entering)
   end
   d.name=w.modelName
   d.modelKey=w.modelKey
@@ -3026,4 +3042,4 @@ steps = {
 }
 icon.scale="\170\0\16\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\145\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\145\0\0\0\0\0\0\0\0\0\0\0\0\145\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\145\0\0\0\0\0\0\0\0\0\0\0\0\145\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\145\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\145\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\145\0\0\0\0\0\0\0\0\0\0\0\0\145\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\145\0\0\0\0\0\0\0\0\0\0\0\0\145\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\145\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\145\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\145\0\0\0\0\0\0\0\0\0\0\0\0\145\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\145\0\0\0\0\0\0\0\0\0\0\0\0\145\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\145\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\175\255\255\252\37\21\235\255\255\234\20\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\45\255\255\255\207\0\21\235\255\255\234\20\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\21\235\255\255\234\20\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\45\255\255\255\207\0\21\235\255\255\234\20\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\175\255\255\252\37\21\235\255\255\234\20\0\0\78\255\64\25\201\106\141\255\36\36\255\141\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\110\215\0\56\255\75\141\255\36\36\255\141\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\141\255\36\36\255\141\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\110\215\0\56\255\75\141\255\36\36\255\141\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\78\255\64\25\201\106\141\255\36\36\255\141\0\0\178\238\121\218\122\0\229\208\0\0\208\229\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\58\152\237\33\229\208\0\0\208\229\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\229\208\0\0\208\229\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\58\152\237\33\229\208\0\0\208\229\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\178\238\121\218\122\0\229\208\0\0\208\229\0\0\188\255\173\156\255\114\242\189\0\0\189\242\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\201\255\175\0\242\189\0\0\189\242\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\242\189\0\0\189\242\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\201\255\175\0\242\189\0\0\189\242\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\188\255\173\156\255\114\242\189\0\0\189\242\0\0\180\255\0\0\232\205\216\221\0\0\221\216\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\20\13\0\22\255\132\216\221\0\0\221\216\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\216\221\0\0\221\216\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\20\13\0\22\255\132\216\221\0\0\221\216\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\180\255\0\0\232\205\216\221\0\0\221\216\0\0\92\255\80\55\255\141\110\255\86\87\255\111\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\158\255\62\76\255\129\110\255\86\87\255\111\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\110\255\86\87\255\111\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\158\255\62\76\255\129\110\255\86\87\255\111\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\92\255\80\55\255\141\110\255\86\87\255\111\0\0\0\158\255\255\193\13\0\169\255\255\170\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\32\215\255\255\185\12\0\169\255\255\170\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\169\255\255\170\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\32\215\255\255\185\12\0\169\255\255\170\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\158\255\255\193\13\0\169\255\255\170\0\0\0\0\0\30\36\0\0\0\0\31\31\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\35\30\0\0\0\0\31\31\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\31\31\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\35\30\0\0\0\0\31\31\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\30\36\0\0\0\0\31\31\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
 
-return { name=NAME, options=options, create=create, update=update, refresh=refresh, background=background }
+return { name=NAME, options=options, translate=translate, create=create, update=update, refresh=refresh, background=background }

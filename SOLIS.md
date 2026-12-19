@@ -1,4 +1,4 @@
-# Solis 3.7.0 HF3 · V12 Max field guide
+# Solis 3.7.0 HF4 · V12 Max field guide
 
 [Downloads](README.md#downloads) · [繁體中文](SOLIS.zh-TW.md) · [Install](#install) · [Six keys](#six-keys) · [Flight](#flight-dashboard) · [GPS](#gps-navigation) · [Summary](#flight-summary) · [PC simulator](#pc-simulator)
 
@@ -39,7 +39,7 @@ For an artwork-only update, back up the original `splash.png` and `shutdown.png`
 ### Upgrade and rollback
 
 - **From Solis 2.x** — Leave the old `/WIDGETS/Solis/` in your backup. Add `Solis3` as a new widget on each model and check your settings again. Disable any old `solis` or `locate` RGB functions under Special Functions and Global Functions before using the built-in lighting.
-- **From Solis 3.x** — Update the full `Solis3` folder contents. Keep the existing widget and review `Theme`, `ArmCH`, `Cells` and `CamTilt` on each model. Earlier seven-theme builds included Midnight. Choose Apex or Canopy again by the new number below. Move stale matching `.luac` caches to your backup if older code still loads.
+- **From Solis 3.x** — Update the full `Solis3` folder contents. Keep the existing widget and review `Default Theme`, `ArmCH`, `Cells` and `CamTilt` on each model. Earlier seven-theme builds included Midnight. Choose Apex or Canopy again by the new number below. Move stale matching `.luac` caches to your backup if older code still loads.
 - **To roll back** — Restore your backed-up files, screen selection, theme and LED settings. The installation requires no changes to `MODELS`, `RADIO`, `SCRIPTS`, receiver binding or firmware. Preserve other widgets and your ExpressLRS tools.
 
 ## Six keys
@@ -72,7 +72,9 @@ A link change returns to HOME once. You can then reopen the map or data. A repor
 | 5 · Apex | Coral light on an indigo summit | S36 Apex |
 | 6 · Canopy | Sunbeams through a green forest | S36 Canopy |
 
-Use **4 / 5** to preview themes. Set `Theme` in Widget Settings for a saved choice. With `SysSync` on, Solis follows a recognized palette selected under **SYS → Themes → Set Active** and falls back to `Theme` otherwise. A key selection temporarily overrides the palette until settings are reapplied or the model changes. The boot images are separate static files.
+Choose **Widget Settings → Default Theme** on each model, including `SIM`. The choice appears immediately and returns whenever you reload the model or restart the radio. A firmware that omits display labels may show `Theme` in the same slot. Keys **4 / 5** change the current view temporarily. They leave the saved number alone.
+
+With `SysSync` on, the system palette at model entry leaves the saved default in place. Selecting another recognized Solis palette under **SYS → Themes → Set Active** during the session updates the view. An unknown palette restores the model default. The Signature power screens stay fixed.
 
 ## Flight dashboard
 

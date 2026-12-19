@@ -155,9 +155,9 @@ class Appearance:
 
     def run(self):
         cases = self.scenario()
-        assert len(cases) == 21, 'incomplete appearance fixture'
+        assert len(cases) == 22, 'incomplete appearance fixture'
         for case in cases:
-            for compact in ((False, True) if case == 'sync' else (False,)):
+            for compact in ((False, True) if case in ('sync', 'default_theme') else (False,)):
                 for i, name in enumerate(THEMES, 1):
                     try:
                         self.scenario(case, i, compact)

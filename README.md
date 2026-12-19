@@ -14,13 +14,13 @@ Follow a flight, check a USB stick input or race through Meridian using the same
 
 | Choose one | Inside the ZIP |
 | --- | --- |
-| **[Complete system · 完整套件](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-AfterGlow-V12-3.7.0-HF3-1.02-Signature-HF1.zip)** | Solis 3.7.0 HF3, AfterGlow 1.02 Community, both manuals, six themes and Solis Signature |
-| [Solis 3.7.0 HF3 · 儀表板單獨下載](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-V12-v3.7.0-HF3-Community-Signature-HF1.zip) | Flight dashboard, GPS, summaries, PC stick monitor, sounds, optional EdgeTX themes and Solis Signature |
-| [AfterGlow 1.02 Community · 模擬器單獨下載](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/AfterGlow-Simulator-V12-v1.02-Community.zip) | The playable FPV simulator, nine assignable switches, Meridian map and replay tests |
+| **[Complete system · 完整套件](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-AfterGlow-V12-3.7.0-HF4-1.02-Signature-HF1.zip)** | Solis 3.7.0 HF4, AfterGlow 1.02 Community, both manuals, six themes and Solis Signature |
+| [Solis 3.7.0 HF4 · 儀表板單獨下載](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-V12-v3.7.0-HF4-Community-Signature-HF1.zip) | Flight dashboard, GPS, summaries, PC stick monitor, sounds, optional EdgeTX themes and Solis Signature |
+| [AfterGlow 1.02 Community · 模擬器單獨下載](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/AfterGlow-Simulator-V12-v1.02-Community-Guide-3.7.0-HF4.zip) | The playable FPV simulator, nine assignable switches, Meridian map and replay tests |
 
 **Already running Solis?** [Solis Signature HF1 · 開關機暗部修正](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-Signature-V12-IMAGES-HF1.zip) contains just two PNGs. [See the screens and installation steps](#solis-signature).
 
-**Already on Solis 3.7.0 HF2?** [SIM motion fix only · 三檔修正包](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis3-v3.7.0-HF3-SIM.zip) has three loose files. Copy `main.lua`, `c1.png` and `c3.png` into **`/WIDGETS/Solis3/`**. This leaves the playable simulator and your bindings alone. Earlier versions should use the full Solis download.
+**Update to Solis 3.7.0 HF4** · [From HF3 · 只更新 main.lua](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis3-v3.7.0-HF4-DefaultTheme.zip) or [from HF2 · 含 SIM 修正](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis3-v3.7.0-HF4-From-HF2.zip). Back up the matching files and copy the contents into `/WIDGETS/Solis3/`. Eject safely and restart. Earlier versions should use the full Solis download.
 
 [SHA-256 checksums](https://github.com/ViVtor666/Solis-V12/blob/main/downloads/SHA256SUMS) · [Previous packages](https://github.com/ViVtor666/Solis-V12/tree/main/downloads) · [Release notes](#release-notes) · [Test coverage](CHECKS.txt)
 
@@ -125,7 +125,9 @@ You can unplug the aircraft, then use **2** for the map and **3** for flight dat
 
 ### Six themes
 
-Each row shows the standalone artwork, the flight instruments and the more pixelated PC stick monitor. Save a default with `Theme` in Widget Settings. Matching system themes are optional. `SysSync` can follow a recognized EdgeTX palette.
+Choose **Widget Settings → Default Theme** on each model, including `SIM`. The choice appears immediately and returns whenever you reload the model or restart the radio. A firmware that omits display labels may show `Theme` in the same slot. Keys **4 / 5** change the current view temporarily. They leave the saved number alone.
+
+With `SysSync` on, the system palette at model entry leaves the saved default in place. Selecting another recognized Solis palette under **SYS → Themes → Set Active** during the session updates the view. An unknown palette restores the model default. The Signature power screens stay fixed.
 
 | Standby | Flight | PC SIM |
 | :---: | :---: | :---: |
@@ -289,7 +291,7 @@ The flight model adds downward acceleration below hover for training. The figure
 ### Upgrade
 
 - **Solis 2.x** uses the old widget name. Install **Solis3** alongside it, select the new widget and review the model’s cell count, ARM channel, horizon and alarm settings. Disable any old Solis LED driver to prevent two scripts controlling the same lights.
-- **Solis 3.x** users should update the whole Solis3 file set unless already on HF2. Recheck the six theme numbers after upgrading a build that included Midnight.
+- **Solis 3.x** users should update the whole Solis3 file set unless already on 3.7.0 HF2 or HF3. Recheck the six theme numbers after upgrading a build that included Midnight.
 - **GlowFly** users can update the eight Lua files in place. Review switch assignments before using the simulator. The ZIP does not supply a model file.
 
 ### Check on the bench
@@ -310,12 +312,17 @@ Remove propellers for bench checks. Confirm the aircraft model, switches, cell c
 
 飛控回報解除武裝後會跳出摘要。右桿回中再向前推即可關閉。拔掉飛機電池後，留在同一個 Widget 工作階段仍能按 2 或 3 回看。紀錄保存在記憶體，切模型、重新開機或下一趟飛行都可能取代這筆資料。
 
-已安裝 **3.7.0 HF2** 的使用者，只需把上方三檔修正包裡的 `main.lua`、`c1.png`、`c3.png` 放進 `WIDGETS/Solis3`。這次修正 Daybreak 停住的鳥群和 Aurora 固定的流星，不會動到 GlowFly 的按鍵。
+已安裝 **3.7.0 HF3** 時，只需複製單檔更新包的 `main.lua` 到 `/WIDGETS/Solis3/`。從 HF2 升級請使用另含 `c1.png` 和 `c3.png` 的三檔更新包。先備份原檔，僅覆蓋同名檔案，安全退出後重開機。
+
+在每個模型的 **Widget Settings → Default Theme** 設定預設主題，電腦搖桿模型 `SIM` 也能獨立設定。改完立即套用，切到別的模型再回來或重開機，都會回到儲存的主題。部分韌體會沿用舊欄位名 `Theme`。**4 / 5** 鍵只暫時切換，保留原設定。
+
+開啟 `SysSync` 後，進入模型時仍使用該模型的預設主題。使用期間若在 **SYS → Themes → Set Active** 改成另一套可辨識的 Solis 配色，畫面會跟著切換。若切換到無法辨識的配色，則回到模型預設。Signature 開關機畫面維持固定。
 
 ## Release notes
 
 | Version | Highlights |
 | --- | --- |
+| **Solis 3.7.0 HF4** | Each model opens with its own Default Theme. Keys 4 and 5 preview a theme for the session. |
 | **Signature HF1** | Corrected RGB565 shadow colors in both PNGs. Dashboard and simulator code unchanged. |
 | **Solis Signature** | One startup and shutdown pair for every theme. Only the two images change on the SD card. |
 | **Solis 3.7.0 HF3** | Animated Daybreak flock, clean Aurora sky, a single moving meteor and a clean Still mode. |
@@ -336,7 +343,7 @@ python -B tests/solis/sky.py COPY
 python release.py
 ```
 
-The last command builds the three Community archives, the HF2-to-HF3 patch, the two-file Signature ZIP and a checksum file in `dist/`. Verify a download against the matching entry in [SHA256SUMS](https://github.com/ViVtor666/Solis-V12/blob/main/downloads/SHA256SUMS).
+The last command builds the three Community archives, the HF2 and HF3 upgrades to HF4, the two-file Signature ZIP and a checksum file in `dist/`. Verify a download against the matching entry in [SHA256SUMS](https://github.com/ViVtor666/Solis-V12/blob/main/downloads/SHA256SUMS).
 
 ## Credits and licensing
 

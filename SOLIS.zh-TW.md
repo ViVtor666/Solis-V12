@@ -1,4 +1,4 @@
-# Solis 3.7.0 HF3 · V12 Max 使用手冊
+# Solis 3.7.0 HF4 · V12 Max 使用手冊
 
 [下載專區](README.md#downloads) · [English](SOLIS.md) · [安裝](#安裝) · [六顆快捷鍵](#六顆快捷鍵) · [飛行儀表板](#飛行儀表板) · [GPS 導航](#gps-導航) · [飛行摘要](#飛行摘要) · [電腦模擬器](#電腦模擬器)
 
@@ -39,7 +39,7 @@
 ### 舊版升級與還原
 
 - **從 Solis 2.x 升級** — 保留舊 `/WIDGETS/Solis/` 的備份。逐一在模型上選用新的 `Solis3`，重新核對設定。啟用內建 RGB 前，請先檢查 Special Functions 和 Global Functions，停用舊版 `solis` 或 `locate` 燈效，避免多個程式同時寫入。
-- **從 Solis 3.x 升級** — 更新整套 `Solis3` 內容。可沿用原 Widget，逐一確認各模型的 `Theme`、`ArmCH`、`Cells` 與 `CamTilt`。早期七主題版包含 Midnight，升級後請依下表重新確認 Apex 和 Canopy 的編號。若畫面仍像舊版，可將對應的舊 `.luac` 快取移到電腦備份，保留新版 `.lua`。
+- **從 Solis 3.x 升級** — 更新整套 `Solis3` 內容。可沿用原 Widget，逐一確認各模型的 `Default Theme`、`ArmCH`、`Cells` 與 `CamTilt`。早期七主題版包含 Midnight，升級後請依下表重新確認 Apex 和 Canopy 的編號。若畫面仍像舊版，可將對應的舊 `.luac` 快取移到電腦備份，保留新版 `.lua`。
 - **還原** — 將自己備份的檔案放回原位，恢復先前的頁面、主題和燈效設定。這次安裝無須更動 `MODELS`、`RADIO` 或 `SCRIPTS`，也不用刷韌體或重新對頻。請保留 ExpressLRS 工具與其他 Widget。
 
 ## 六顆快捷鍵
@@ -72,7 +72,9 @@
 | 5 · Apex | 靛色山峰上的珊瑚紅晨光 | S36 Apex |
 | 6 · Canopy | 穿過森林樹冠的陽光 | S36 Canopy |
 
-按 **4 / 5** 可暫時切換。要儲存固定主題，請在 Widget Settings 設定 `Theme`。開啟 `SysSync` 後，Solis 會跟隨 **SYS → Themes → Set Active** 中可辨識的 Solis 配色，無法辨識時沿用 `Theme`。按鍵選擇會暫時優先，直到重新套用設定或切換模型。開關機圖為獨立靜態檔案，不會跟著按鍵切換。
+在每個模型的 **Widget Settings → Default Theme** 設定預設主題，電腦搖桿模型 `SIM` 也能獨立設定。改完立即套用，切到別的模型再回來或重開機，都會回到儲存的主題。部分韌體會沿用舊欄位名 `Theme`。**4 / 5** 鍵只暫時切換，保留原設定。
+
+開啟 `SysSync` 後，進入模型時仍使用該模型的預設主題。使用期間若在 **SYS → Themes → Set Active** 改成另一套可辨識的 Solis 配色，畫面會跟著切換。若切換到無法辨識的配色，則回到模型預設。Signature 開關機畫面維持固定。
 
 ## 飛行儀表板
 

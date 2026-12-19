@@ -1,4 +1,4 @@
-Solis 3.7.0 HF3 + AfterGlow 1.02 Community
+Solis 3.7.0 HF4 + AfterGlow 1.02 Community
 HelloRadioSky V12 Max  /  EdgeTX  /  320 x 240
 
 Open Solis-AfterGlow-Quickstart.pdf for the illustrated guide.
@@ -19,6 +19,8 @@ Open README.md for a side-by-side tour of the two widgets.
    Flight model    Solis3   Keep your current radio setup.
    SIM             Solis3   Disable internal and external RF, no link.
    ARCADE          GlowFly  Disable internal and external RF, no link.
+   In Solis3, set Default Theme in Widget Settings on each model.
+   Keys 4 and 5 change the current theme until you reload the model.
 5. In ARCADE assign Arm and Reset. A new Community installation has no
    switch assignments. Begin with Arm off, sticks centered and throttle
    fully down. Check the model name before returning to a real aircraft.
@@ -34,6 +36,7 @@ SOUNDS 或 SCRIPTS。THEMES 可選裝。六套主題共用 Solis Signature
 開關機圖。先備份 SD 卡 /IMAGES/ 內的原圖，再將 COPY/IMAGES 中的
 splash.png、shutdown.png 複製至該資料夾，僅覆蓋兩張同名圖。
 
+在每個模型的 Solis3 Widget Settings 設定 Default Theme。4、5 鍵只暫時切換。
 安全退出、重開機。實飛模型使用 Solis3。電腦搖桿頁使用 SIM 模型搭配
 Solis3，機上模擬器使用 ARCADE 模型搭配 GlowFly。後兩者都要關閉內外
 射頻並確認沒有接收機連線。公開版第一次使用請自行指定 Arm 和 Reset。

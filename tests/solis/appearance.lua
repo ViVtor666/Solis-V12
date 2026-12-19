@@ -326,6 +326,9 @@ end
 function tests.sync(theme)
   current=3
   new(theme,1)
+  step(0,true,'rest',theme)
+  hold(110,true)
+  step(5,true,'rest',theme)
   cycle('rest',theme)
   takeoff()
   local active=w.nav.run
@@ -616,9 +619,96 @@ function tests.attitude(theme)
   step(5,false,'camera',theme)
   assert(math.abs(w.d.camP-45)<.001,'camera tilt not applied')
 end
+-- Exercise real SW4/SW5 edges and EdgeTX's in-place option updates.
+function tests.default_theme(theme)
+  local other=theme%themeCount+1
+  local back=(theme-2)%themeCount+1
+  local third=other%themeCount+1
+  for _,name in ipairs({'SW4','SW5'}) do
+    keys[#keys+1]=name
+    ids[name]=#keys
+  end
+  function getVersion() return '2.12','HRS-V12' end
+  current=third
+  new(theme,1)
+  local zone={w=320,h=240,x=0,y=0}
+  local function show(page,expect)
+    step(5,page=='rest',page,expect)
+  end
+  local function key(name,page,expect)
+    local saved=options.Theme
+    samples[name]=1024
+    show(page,expect)
+    samples[name]=-1024
+    step(5)
+    assert(options.Theme==saved,'key altered the stored theme')
+  end
+  local function enter(name,path,settings,page)
+    modelName,file,options=name,path,settings
+    w=widget.create(zone,options,'/WIDGETS/Solis3/')
+    assert(w.d.theme==skins[options.Theme],'model inherited a different palette')
+    samples.SW4,samples.SW5=-1024,-1024
+    show(page,options.Theme)
+  end
+  -- No palette takeover at power-up, including a latched key at startup.
+  samples.SW4,samples.SW5=-1024,1024
+  show('rest',theme)
+  samples.SW5=-1024
+  hold(210,true)
+  show('rest',theme)
+  key('SW4','rest',back)
+  options.Still=1
+  widget.update(w,options)
+  hold(125,true)
+  show('rest',back)
+  -- In-place Theme edit takes effect despite both SW4 and active SysSync.
+  options.Theme=other
+  widget.update(w,options)
+  assert(w.d.theme==skins[other],'model default ignored in same options table')
+  hold(205,true)
+  show('rest',other)
+  key('SW5','rest',third)
+  hold(155,true)
+  show('rest',third)
+  -- Even a reused instance with an identical display name must reset.
+  file='model-copy.yml'
+  hold(110,true)
+  show('rest',other)
+  local flight=options
+  local simulator={Theme=theme,SysSync=1,Cells=4}
+  key('SW4','rest',theme)
+  enter('SIM','sim.yml',simulator,'sim')
+  key('SW5','sim',other)
+  hold(145,false)
+  show('sim',other)
+  options.Theme=back
+  widget.update(w,options)
+  show('sim',back)
+  key('SW4','sim',(back-2)%themeCount+1)
+  enter('Seeker 3','model-copy.yml',flight,'rest')
+  key('SW4','rest',theme)
+  enter('SIM','sim.yml',simulator,'sim')
+  -- An actual palette change during the session can still be followed.
+  current=other
+  hold(105,false)
+  show('sim',other)
+  enter('Seeker 3','model-copy.yml',flight,'rest')
+  options.SysSync=0
+  widget.update(w,options)
+  step(5,true)
+  current=third
+  key('SW5','rest',third)
+  hold(110,true)
+  show('rest',third)
+  enter('Seeker 3','model-copy.yml',flight,'rest')
+  assert(flight.Theme==other and simulator.Theme==back)
+end
+
 function tests.options(theme)
   new(theme)
   local item=widget.options[16]
+  assert(item[2]==VALUE and widget.translate(item[1],'EN')=='Default Theme','missing default setting')
+  assert(widget.translate('Solis3','EN')==nil and widget.options[18][1]=='SysSync','settings compatibility')
   assert(item[1]=='Theme' and item[3]==1 and item[4]==1 and item[5]==themeCount,'theme range or position')
   step(0,true,'rest',theme)
   for _,value in ipairs({0,themeCount+2,-1,1.5,false,'2'}) do
