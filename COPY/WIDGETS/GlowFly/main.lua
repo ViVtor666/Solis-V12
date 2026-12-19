@@ -1,4 +1,4 @@
--- Solis • GlowFly | AfterGlow Simulator 1.00 • Community for the V12 Max
+-- Solis • GlowFly | AfterGlow Simulator 1.02 • Community for the V12 Max
 -- ARCADE only. Reads sticks and switches. It never changes model settings or RF.
 local root="/WIDGETS/GlowFly/"
 local function part(n)
@@ -106,7 +106,7 @@ local function poll(w,initial)
   end
   return action
 end
-local function reset(w,now)
+local function reset(w,now,manual)
   local a=w.city.pads[w.pad]
   w.impact.cancel(w.p)
   w.arm,w.drive,w.resume,w.localPad=0,0,false,false
@@ -115,7 +115,9 @@ local function reset(w,now)
   w.airSeen=not w.armHeld and not w.selected
   w.flipReady=false
   w.blocked,w.pauseChanged=nil,false
-  w.hint=w.armHeld and "ARM OFF" or (w.selected and "SELECT AIR" or "HOLD THR LOW")
+  -- Only the simulator Reset action may accept a switch already held.
+  w.resetReady=manual and w.armHeld and not w.selected
+  w.hint=w.resetReady and "HOLD THR LOW" or w.armHeld and "ARM OFF" or (w.selected and "SELECT AIR" or "HOLD THR LOW")
   w.engine.reset(w.p,a[1],a[2],a[3],a[4])
   w.p.angle=w.angle and not w.selected
   w.state,w.last,w.low,w.reset,w.score,w.tag=0,now,0,0,0,0
@@ -152,7 +154,7 @@ local function setup(w,title,detail)
   lcd.drawFilledRectangle(0,0,320,240,bg)
   lcd.drawFilledRectangle(14,16,4,13,gold)
   text(25,14,"AFTERGLOW   /   SETUP",gold)
-  text(265,14,"1.00",white)
+  text(265,14,"1.02",white)
   lcd.drawFilledRectangle(14,46,292,60,card)
   lcd.drawFilledRectangle(14,46,3,60,mint)
   text(25,56,title,mint)
@@ -212,7 +214,7 @@ local function advance(w,now)
     else
       if key==6 then w.p.classic=not w.p.classic
       elseif key==2 or key==5 then w.pad=(w.pad-1+(key==2 and 1 or -1))%#w.city.pads+1 end
-      reset(w,now)
+      reset(w,now,key==1)
       w.padLock=true
       return
     end
@@ -240,9 +242,19 @@ local function advance(w,now)
   if t<.05 then
     w.low=w.low+dt
     w.reset=w.arm==0 and not w.noSticks and w.yawLeft and not w.waitRelease and w.reset+dt or 0
-    if w.reset>=100 then reset(w,now) return end
+    if w.reset>=100 then reset(w,now,true) return end
   else w.low,w.reset=0,0 end
   local edge=arm and not w.armHeld
+  if w.resetReady then
+    if not arm or flip or w.pauseChanged then
+      w.resetReady=false
+    elseif w.low>=15 and t<.05 and abs(r)<=.2 and abs(e)<=.2 then
+      edge,w.resetReady=true,false
+    else
+      w.hint=(t>=.05 or w.low<15) and "HOLD THR LOW" or "STICKS"
+      return
+    end
+  end
   local changed=flip~=w.selected
   local wasHeld=w.armHeld
   w.armHeld,w.selected,w.angle=arm,flip,angle

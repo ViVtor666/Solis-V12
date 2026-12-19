@@ -1,0 +1,19 @@
+---
+summary:
+   name: S36 Orbit
+   author: Solis
+   info: Coastal lights from low orbit
+colors:
+   PRIMARY1:    0xFFFAF0
+   PRIMARY2:    0x020A12
+   PRIMARY3:    0x27609A
+   SECONDARY1:  0x97F1FF
+   SECONDARY2:  0x142C44
+   SECONDARY3:  0x081B2D
+   FOCUS:       0x68D7FF
+   EDIT:        0xFFBB76
+   ACTIVE:      0x14527C
+   WARNING:     0xFF7881
+   DISABLED:    0xB7CFE4
+   QM_BG:       0x0A2035
+   QM_FG:       0xE2F9FF

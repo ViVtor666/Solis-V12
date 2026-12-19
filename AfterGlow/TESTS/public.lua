@@ -60,7 +60,9 @@ local function bindArm(id)
   assert(w.arm==1 and w.state==1,"expected a fresh ARM edge")
 end
 sw[4],sw[8],sw[9]=true,true,true
-assert(run(18):find("arm",1,true),"setup should explain the Arm field")
+local launch=run(18)
+assert(launch:find("arm",1,true),"setup should explain the Arm field")
+assert(launch:find("1.02",1,true),"incorrect setup version")
 blocked("defaults")
 assert(w.armId==0 and w.angleId==0 and w.flipId==0)
 configure({}) blocked("empty options")

@@ -1,4 +1,4 @@
--- Afterglow 1.00 / Gravity. Start each experiment with stable motor speed
+-- AfterGlow 1.02. Start each experiment with stable motor speed
 -- and horizontal attitude. All values come from the released integrator.
 local E=dofile('WIDGETS/GlowFly/physics.lua')
 local abs=math.abs
@@ -22,8 +22,8 @@ for _,angle in ipairs({false,true}) do
     local whoop,vw=drop(true,speed,0,angle)
     assert(sport<previousSport and whoop<=previousWhoop)
     previousSport,previousWhoop=sport,whoop
-    if speed==0 then near(sport,5.295,.01) near(whoop,6.311,.01) end
-    if speed==15 then near(sport,4.044,.01) near(whoop,5.974,.01) end
+    if speed==0 then near(sport,5.526,.01) near(whoop,6.311,.01) end
+    if speed==15 then near(sport,4.234,.01) near(whoop,5.974,.01) end
     local lastS,lastW=99,99
     -- Response below hover must be smooth and strictly monotonic,
     -- even at a partial cut or with little altitude to spare.
@@ -72,7 +72,7 @@ end
 for _,who in ipairs({false,true}) do
  local p=init(who,0,false)
  for i=1,300 do E.integrate(p,.01,0,0,0,0,5) end
- near(-p.vz,who and 20.03 or 17.54,.03)
+ near(-p.vz,who and 20.03 or 17.98,.03)
  assert(p.vx==0 and p.vy==0)
 end
 print('PASS')

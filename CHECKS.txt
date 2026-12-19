@@ -1,83 +1,39 @@
-﻿SOLIS   /   2.4.4                               V12  ·  320 × 240
+Solis 3.7.0 HF3 + AfterGlow 1.02 Community  |  HelloRadioSky V12 Max
 
-2.4.4   Arming and failsafe
+Desktop validation
+------------------
+Solis was executed under Lua 5.3 with simulated EdgeTX APIs, telemetry and
+a 320 x 240 RGB565 display. The test suite checks asset selection, screen
+coverage, orientation, live data, offline recall, model transitions and RGB.
+31 navigation cases, 132 appearance cases and 4,710 seven-slot LED frames
+passed. The six themes are Orbit, Aurora, Eclipse, Daybreak, Apex and Canopy.
 
-測試基準為 Betaflight 2025.12.5 及 4.5.3 的 CRSF 飛行模式文字。README 列出原始碼連結。
-以 Lua 5.3 和 5.4 執行 tests/failsafe.lua、tests/model-cues.lua、tests/sim-led.lua。
-測試夾具直接餵入 FM、RQly、RSSI、電壓、ARM 通道與油門。核對畫面狀態、警示底色、音效呼叫及燈效指令。
-涵蓋 !FS! 及三種尾碼、禁止解鎖、一般未解鎖、GPS Rescue 不可用、RTH、舊版 STAB*、
-低訊號和低電壓同時出現、缺值、損壞字串、訊息過期、斷線、重連、LampTest 和獨立 LED 腳本。
-檢查 ArmCH 預設通道、改用 CH7、關閉本地提示、油門邊界及舊版 0.30 秒延遲。
-測試先禁止解鎖，再成功解鎖和上鎖，確認各播一次。失控或未知狀態恢復時不補播 ARM。
-EdgeTX Companion 2.12.6 V12 使用模擬輸入檢視 12 組畫面與燈光輸出，README 收錄其中 6 張。
-模擬 Drop、Land、Kill 和失控開關可能送出的相同訊息，只能驗證顯示端的反應。
-未測實機射頻中斷、飛控執行程序、實際馬達或 GPS 返航。請保留飛控警告，切勿在飛行時測試失控。
-本版未改動飛控、RF、開機動畫、音檔或按鍵底色。開機短暫紅紫閃光的限制仍在，詳見下方記錄。
+The SIM sky test exercises a complete 22 s flight of the Daybreak flock,
+both pan limits and the full 4.77 s Aurora cycle. It checks the background
+pixels, movement and disappearance of the shooting star, the absence of
+overlays on the Eclipse sky, and the Still option. The shooting star is
+active for 106 ticks and absent for 371 ticks per cycle. Ticks are 10 ms.
+The two corrected backgrounds are c1.png and c3.png.
 
-2.4.3   First Light
+AfterGlow 1.02 Community passed 19 tests in Lua 5.3 and in Lua 5.4. The
+scripted Sport lap reached 25 Meridian checkpoints in 1:30.24. Tests cover
+the unassigned Community defaults, conflicting assignments, radio and
+model checks, manual reset, throttle, audio, lighting and crash recovery.
+All nine switch fields start unassigned on a new Community widget.
 
-測試方式與限制
-使用 Lua 5.3 與 5.4 執行 tests/sim-led.lua、tests/model-cues.lua，搭配 EdgeTX 模擬輸入。
-兩種執行環境各測 RAW 及 CFS 兩條燈光路徑，每條 37,181 組 SIM 取樣。
-檢查左右方向、俯仰亮度對稱、待機刷新、動態輸入、延遲取得搖桿、啟動掃光及失控警示優先順序。
-測的是 RGB 指令值，無法推算實機光通量、USB 干擾或前面板的電氣時序。
+Reproduce from the relevant package or from the repository root
+---------------------------------------------------------------
+Solis requires Python 3.10+, NumPy, Pillow and Lupa with Lua 5.3.
+  python -B tests/solis/run.py COPY --no-images
+  python -B tests/solis/sky.py COPY
 
-模型切換涵蓋同名不同模型檔、重新顯示、RF 狀態、靜音及測燈。另測低電量、低訊號、解鎖及失控時略過進場音。
-驗證 ARM / DISARM、嚴格低於 3.40 V 連續 2.00 秒不響、2.01 秒才觸發一次，以及 SoliFX 08 試聽順序及連線鎖定。
-安裝用 17 個 WAV 皆為 32 kHz、16-bit PCM、單聲道。EdgeTX Companion 2.12.6 的 V12 模擬器數位錄音已核對
-SIM、一般模型、開機旋律與 SoliFX 08。未測實機喇叭音量、播放延遲或斷電雜音。
+AfterGlow requires desktop Lua 5.3 or Lua 5.4.
+  cd COPY
+  lua ../AfterGlow/TESTS/run.lua
 
-已知限制
-V12 Max 在 Solis 接管前可能短暫閃紅紫色。模擬器可以重現設定的按鍵底色，未重現實機不定時閃爍。
-實機回報即使按鍵兩種狀態皆設為黑色仍可能發生。未確認根因。請保留安全警告。
-以下為各版本當時的測試紀錄。舊版的音檔總數、燈光公式與結果只適用該版。
-
-2.4   Moonrise
-
-Lua 5.3 自動檢查 15,304 幀 SIM 燈效，含 RAW 與 CFS 兩條路徑。比對左右等幅搖桿的 RGB、
-置中選燈、油門亮度變化，以及右側三燈與 2.3 公式是否相符。尚未量測真實燈珠的光通量。
-V12 模擬器測試自動、未設定、混合、覆寫關閉、獨立 solis、locate 及 SIM 共 7 種組合。
-在 V12 模擬器呼叫韌體的關機繪製函式，比對倒數畫面與最後純電源鍵畫面，未量測實機關機時序。
-回歸測試含 137 組音效事件、625 組 SIM 搖桿輸入、48 種 SIM 進入條件、2,715 組姿態。
-另測 1 至 8S 顏色邊界、遙測中斷、過期 FM、USB 供電換電池、偏航跨越 ±180° 及靜止。
-以下為前版測試紀錄，音檔仍沿用 Light Echo。
-
-2.3   Light Echo
-
-開機音與 03-LightEcho 的 hello.wav 整檔相同，並與最初合輯第 10.00 到 13.30 秒的音訊取樣相同。
-所有 ARM 原檔、備選第 2 到 5 組、儀表邏輯、燈效、畫面與主題維持 2.2 版。
-16 個安裝用 WAV 都是單聲道、32 kHz、16-bit PCM。三連音有三段 105 ms 的音，中間各保留 65 ms 靜音。
-
-V12 模擬器實際啟動時錄下數位音訊，驗證 3.30 秒開機旋律完整播放。SIM 模型進場亦單獨錄音驗證。
-將 SoliFX 包入模擬器測試畫面，依序發送 10 個選項的操作，錄下 16 個音檔的播放結果。
-移除時間偏移後，各段輸出與對應 WAV 的波形相關係數均高於 0.999。關機檔以試聽工具播放驗證。
-這些測試未經遙控器實體功放或喇叭，無法涵蓋硬體開關機雜音和實際切電時間。
-另測試 3.30 秒進度、重複按鍵、切換時取消第二聲、接收機連線鎖定、缺檔與 RTN。
-重新執行 137 組音效事件測試、48 組 SIM 條件與 625 組搖桿輸入。警示與解鎖狀態的觸發邏輯未變。
-
-2.2 版沿用的儀表測試記錄
-性能與畫面
-同一段 32.1 秒飛行腳本，開啟自動燈光。最終優化前後平均 getUsage 讀值 40.0 → 36.3，
-峰值 54 → 50。這是 Lua 配額指標，不能直接推算實機 CPU、幀率或續航。
-夜空 504 幀、地面 310 幀、飛行 1,440 幀、SIM 620 幀，共 2,874 幀。
-以相同時間和輸入逐一比較，所有繪圖呼叫、圖層順序、顏色及座標相符。未調低更新率。
-另測 36,000 次 Lua 畫面更新，暖機後與結束時比較，回收記憶體後未見持續累積。
-相機仰角 0、12、25、60 度，共 10,860 組姿態，含倒飛、近垂直及地平線裁切。
-SIM 模型、射頻狀態、遙測與切換 48 組，搖桿 625 組。模擬器頁仍以 SIM 模型與兩路 RF 關閉辨識。
-
-音效
-137 組事件清單比對，包含 3,009 次 widget 更新。涵蓋 1S、4S、6S，短暫掉壓、3.40 V、
-2.00 秒與 2.01 秒、回升、不重複、過期資料、重連、警報重置、靜音和檔案遺失。
-另測已知 FM、未知狀態、失效保護、五套配對、SIM 進場及背景回呼。
-2.2 版模擬飛行記錄如下，單位為秒。這些是送出播放要求的時點，未量測喇叭發聲時間。
-   7.00   連線                 7.07   slink
-  12.00   FM 進入 ARM         12.00   sarm
-  21.50   低於 3.40 V         23.53   slow    一個含三聲的音檔
-  26.00   FM 進入 DISARM      26.02   sdis
-  28.00   失聯                28.12   slost
-開機、關機由 EdgeTX 系統決定實際觸發。試聽工具 10 個選項共 16 個音檔，單聲道 PCM16，32 kHz。
-
-燈光
-測試未使用按鍵、雙狀態覆寫、混合用途、關閉覆寫、獨立 solis、獨立 locate、SIM。
-在 V12 模擬器中，發光位置按 1 至 6 與額外的 AUX 0 通道檢查。實機需以 SoliLED 目視核對。
-不允許 Lua Override 的已配置按鍵可能維持原色。這是需要自行在模型確認的項目。
+Scope
+-----
+The screenshots use simulated input. The AfterGlow LCD fixture approximates
+the radio font. A desktop pass cannot establish physical switch assignments,
+LED order, firmware-specific timing, audio latency or airworthiness. Check
+the installation on the bench. Keep both RF modules OFF on SIM and ARCADE.

@@ -1,30 +1,33 @@
-# AfterGlow Simulator 1.00
+# AfterGlow Simulator 1.02
 
-**Meridian · V12 Max · Community edition**  
-[繁體中文](zh-TW.md) · [Illustrated quick start](../Solis-AfterGlow-Quickstart.pdf) · [Circuit map](Meridian.png) · [Release notes](#release-notes)
+**Community edition · HelloRadioSky V12 Max · EdgeTX · 320 × 240**
 
-AfterGlow runs on the radio itself. The **GlowFly** widget reads the gimbals, draws a city, synthesizes motor sound and drives the six keys. Fly a five-inch freestyle quad or a ducted Whoop. You can practice from five pads, race a complete lap, or keep flying after a collision.
+[System overview](../README.md) · [繁體中文](zh-TW.md) · [Controls](#controls) · [First flight](#first-flight) · [Recovery](#recovery) · [Meridian](#meridian) · [Airframes](#airframes) · [Release notes](#release-notes)
 
-| Gates | Rush | High gate |
-| --- | --- | --- |
-| ![Gates and ground guide](Screens/AfterGlow-Gate.png) | ![Low run at sunset](Screens/AfterGlow-Sunset.png) | ![Approaching the top opening](Screens/AfterGlow-High.png) |
-| Aim at the gold marker. | Keep the six gates lined up. | Climb before the double gate. |
+Fly straight from the radio. **GlowFly** reads the gimbals, draws the city, synthesizes motor sounds and animates the six keys. Pick the five-inch Sport or a ducted Whoop, launch from one of five practice pads and try a lap of Meridian. A hit can send the quad tumbling. You can recover where you landed and finish the lap.
 
-These screenshots come from the released Lua widget with scripted inputs and an emulated 320 × 240 display. Radio text and edges may look slightly different.
+Use a model named **ARCADE** to play. The separate **SIM** model runs the **Solis3** stick display for a computer simulator. AfterGlow works on its own.
+
+| Bank into Twin A | Keep flying after an impact | Start the next lap |
+| :---: | :---: | :---: |
+| ![Sport turning toward Twin A at 29 km/h](Screens/AfterGlow-Twin.png) | ![HIT ARMED after impact](Screens/AfterGlow-Impact.png) | ![Sport on lap two after a 1:30.24 personal best](Screens/AfterGlow-Lap.png) |
+| At 05/25 the target is 8 m away. | HIT ARMED means the motors are still running. | The PB line shows the best lap for this aircraft. |
+
+All flight and setup screens here come from **1.02 Community** running with simulated controls on a desktop 320 × 240 display. Font shapes and edge rendering may differ on the radio.
 
 ## Installation
 
-**Target** · HelloRadioSky V12 Max, EdgeTX 2.12.6, full-screen color widget. Instructions assume Mode 2. No computer simulator, Solis installation, receiver or telemetry subscription is needed.
+**Target** · HelloRadioSky V12 Max, EdgeTX 2.12.6, full-screen color widget. Instructions assume Mode 2. You can fly without a computer, Solis or a receiver.
 
 1. Power down your aircraft. Back up the radio SD card, including existing models. Connect using **USB Storage (SD)**. Keep the firmware drive untouched.
-2. Extract the archive. Merge the contents of `COPY/` onto the SD root. For the simulator alone, copy just `COPY/WIDGETS/GlowFly/`. The result must be `/WIDGETS/GlowFly/main.lua` beside seven other Lua files. Leave documentation, tests and the template off the card. Eject and reboot.
+2. Extract the Community archive. Copy the **eight Lua files** from `COPY/WIDGETS/GlowFly/` to `/WIDGETS/GlowFly/` on the SD card. Create the GlowFly directory if needed. Check for `/WIDGETS/GlowFly/main.lua`. Keep the rest of `WIDGETS`, `SCRIPTS` and your model files intact. Leave docs and tests on your computer. Eject and reboot.
 3. Make a **new blank model** called exactly `ARCADE`. Check **Internal RF OFF**, **External RF OFF**, no active link. The widget checks the model name, both module states and zero RSSI before running. It cannot turn off a transmitter module for you.
 4. In **UI Setup**, choose one 1×1 zone. Hide the top bar, trims, sliders and flight mode. Select **Setup widgets → GlowFly**. Use the wheel to open **Widget settings**. [Choose your switches](#controls).
-5. For the six optional keys, use **MDL → Model Setup → Customizable Switches** on ARCADE. For independent momentary actions use **Group ---** and **Type Toggle**. Enable **Lua Override** for both ON and OFF colors to let GlowFly animate them. Check Special Functions and Global Functions for other LED scripts. Use one driver at a time, or select `NoLED`.
+5. For the six optional keys, use **MDL → Model Setup → Customizable Switches** on ARCADE. For independent button presses, use **Group ---** and **Type Toggle**. Enable **Lua Override** for both ON and OFF colors to let GlowFly animate them. Check Special Functions and Global Functions for other LED scripts. Use one driver at a time, or select `NoLED`.
 
-**Optional template for a new V12 2.12.6 setup.** [Template/model912.yml](Template/model912.yml) contains the full-screen layout, six independent keys and empty action bindings. Instead of steps 3–5 you can copy it to `/MODELS/` with an **unused** model number, restart, find ARCADE in All Models, then verify both RF settings before binding. Never overwrite a model or create a second ARCADE. If it does not appear, use the manual steps. The template has been structurally checked only.
+**Updating an existing installation.** Switch away from ARCADE before connecting. Back up the current GlowFly folder to your computer. Install all eight files together and keep the existing ARCADE model and widget. Move stale GlowFly `.luac` files out of that folder if present. Community keeps the same 15 option slots. If your previous build supplied default controls, explicitly bind them in Widget settings.
 
-**Upgrading a personal build.** Switch away from ARCADE first. Back up and move the old GlowFly folder off the radio, then install all eight Lua files together. This avoids stale compiled files. Keep your existing ARCADE model, widget and saved bindings. The same 15 option slots are used. If an older build relied on fallback switch positions, explicitly assign them now. For a clean layout, clear the individual fields in Widget settings.
+**First practice session.** Assign Arm and Reset. Add Angle to practice self-leveling, and Tune to try both aircraft. The SIM display’s automatic theme keys are independent of your ARCADE bindings.
 
 ## Controls
 
@@ -37,10 +40,10 @@ These screenshots come from the released Lua widget with scripted inputs and an 
 
 | Switch field | What happens | Suggested control |
 | --- | --- | --- |
-| `Arm` | Enables simulated motors on a fresh OFF → ON transition. Release to cut power. | A dedicated maintained switch |
+| `Arm` | Switch OFF → ON to start the simulated motors. Release to cut power. See the manual Reset exception below. | A dedicated maintained switch |
 | `Angle` | Self-level while active. With neither mode selected, you fly AIR. | One position of a three-way lever |
 | `CrashFlip` | Requests Turtle recovery after disarming and settling upside down. | Another position on the same lever |
-| `Reset` | Return to the current pad and clear the run. | A momentary key within reach |
+| `Reset` | Return to the current pad and end the run. Arm may stay on during this action. | A momentary key within reach |
 | `Prev` / `Next` | Move between the five launch pads and start over. | Two buttons, or opposite ends of another lever |
 | `Tune` | Swap Sport and Whoop for this session, returning to the pad. | A momentary key |
 | `Pause` | Pause or resume flight or recovery. | A momentary key |
@@ -65,10 +68,16 @@ All nine fields start empty. **Only Arm is needed** with stick shortcuts enabled
 | ![ARM AIR at the pad](Screens/AfterGlow-Ready.png) | ![ARM ANGLE after switching](Screens/AfterGlow-Angle.png) | ![Armed and waiting for throttle](Screens/AfterGlow-Armed.png) |
 | Centering the right stick stops rotation and retains tilt. | Centering brings the quad back toward level. You control altitude. | Increase throttle to lift off. |
 
-1. Leave **Arm off** and **CrashFlip off**. Lower throttle and center roll and pitch. Wait at least 0.15 s for **ARM AIR** or **ARM ANGLE**. Move Arm to the active position. If already active at startup or reset, turn it off before trying again.
+1. Leave **Arm off** and **CrashFlip off**. Lower throttle and center roll and pitch. Wait at least 0.15 s for **ARM AIR** or **ARM ANGLE**. Move Arm to the active position. If already active at startup, switch it off first.
 2. **Mode 2** uses throttle and yaw on the left, pitch and roll on the right. Ease just above hover, then back off to level out. Try the GATES pad in ANGLE. The upward camera tilt puts a level horizon below center.
 3. In flight, switch between AIR and ANGLE without resetting. Selecting CrashFlip in flight shows **FLIP LOCKED**. Switching Arm or CrashFlip during a pause can cut power on resume. A background interruption or a gap over 240 ms returns you to the pad.
 4. At the end, lower throttle and disarm. Select the correct flight model and complete your normal preflight checks before powering any aircraft.
+
+### Restart from the pad
+
+Press your assigned **Reset** with Arm still on and CrashFlip off. Keep throttle below **5%** for at least **0.15 s** and center roll and pitch. Wait for **ARMED** before raising throttle. High throttle leaves you on the pad with **HOLD THR LOW**. An off-center right stick shows **STICKS**.
+
+This shortcut applies to a manual simulator reset. On startup, after returning from the background, after an RF lockout or after changing pad or aircraft, start with Arm off and use a fresh OFF → ON transition.
 
 ## Recovery
 
@@ -85,6 +94,12 @@ A powered impact flashes **HIT ARMED**. The controls remain live. Counter the ro
 If you skipped CrashFlip, use Reset or full left yaw for one second at minimum throttle while disarmed. Recovering in place keeps the lap running. Reset ends it.
 
 ## Meridian
+
+| GATES | RUSH | HIGH |
+| --- | --- | --- |
+| ![Gates and ground guide](Screens/AfterGlow-Gate.png) | ![Turning onto the RUSH line](Screens/AfterGlow-Rush.png) | ![Approaching the top opening](Screens/AfterGlow-High.png) |
+| Aim at the gold marker. | Roll level as you enter the straight. | Climb before the double gate. |
+
 
 [![Meridian map with numbered gates, rooftop dive, orbit and Split-S](Meridian.png)](Meridian.png)
 
@@ -104,16 +119,25 @@ Best laps are tracked separately by craft for the current widget session. A nega
 
 ## Airframes
 
+| Whoop · First gate | Sport · Last RUSH gate |
+| :---: | :---: |
+| ![Whoop lining up for the first gate at 20 km/h](../Preview/v37/arcade-whoop.png) | ![Sport at checkpoint 16 at sunset](Screens/AfterGlow-Sunset.png) |
+| 2.4 m altitude · 35% throttle | 3.1 m altitude · 27% throttle |
+
+The Whoop uses a 25° camera and a higher hover point. Use **Tune** to switch aircraft at the current pad. This ends the active run.
+
+
 | Level flight | Sport | Whoop |
 | --- | ---: | ---: |
-| Camera uptilt | 22° | 15° |
+| Camera uptilt | 30° | 25° |
 | Hover throttle | 24% | 32% |
-| Height lost after 1 s at zero throttle, stationary start | 5.29 m | 6.31 m |
-| Height lost after 1 s at zero throttle, starting at 54 km/h | 4.04 m | 5.97 m |
+| Height lost after 1 s at zero throttle, stationary start | 5.53 m | 6.31 m |
+| Height lost after 1 s at zero throttle, starting at 54 km/h | 4.23 m | 5.97 m |
+| Upward speed 50 ms after going from hover to full throttle | 2.26 m/s | 1.16 m/s |
 
 Sport carries speed through a throttle cut. Whoop slows and drops sooner. For a drill, climb to 8 m in ANGLE, reduce to half hover for half a second and catch the drop. Repeat with Tune. Both profiles use AIR center rates of 140/140/120 °/s, maximum 680/680/540 °/s and expo 0.30 for roll/pitch/yaw. ANGLE limits commanded tilt to 45°.
 
-Gravity adds descent acceleration below hover for training. The figures above are simulator outputs with level attitude and steady initial motor speed. Wind, battery sag, individual propeller flow and permanent damage are omitted. Do not use these numbers to estimate real-world recovery margins or PID settings.
+The flight model adds downward acceleration below hover for training. The figures above are simulator outputs with level attitude and steady initial motor speed. Wind, battery sag, individual propeller flow and permanent damage are omitted. Do not use these numbers to estimate real-world recovery margins or PID settings.
 
 ## Troubleshooting
 
@@ -133,6 +157,19 @@ To uninstall, disarm, switch away from ARCADE and remove GlowFly from the screen
 
 ## Release notes
 
-**1.00 Community · 18 December 2026** · The Gravity physics, Meridian circuit, powered collisions, Turtle recovery, motor audio and Solis LED response carry over from the personal build. This release adds a clean first launch, nine assignments that can be cleared, named conflict prompts and a reset path when Turtle is unassigned. No personal model is installed. [Source](../COPY/WIDGETS/GlowFly) · [MIT notice](../LICENSE)
+**1.02 Community · 18 December 2026** · For both aircraft, the portion of thrust above hover increases by 5%. The hover points stay at 24% and 32%. Sport descends slightly faster after a throttle cut. Whoop returns to the original 1.00 descent and glide. This package also corrects the setup version label.
 
-**Desktop checks** · From `COPY/`, run `lua ../AfterGlow/TESTS/run.lua` with Lua 5.3 or 5.4. All 17 scripts passed in both runtimes, including a 25-checkpoint Sport replay in 1:30.17. The tests use simulated EdgeTX inputs. They cannot verify actual hardware frame rate, radio settings persistence, switch direction, speaker behavior or LED brightness.
+**1.01** · Raised the camera to 30° on Sport and 25° on Whoop. Added the manual Reset shortcut for a held Arm switch. Use `Mute` in Widget settings to silence the motor.
+
+**1.00 Community** · Introduced the Meridian circuit, powered collisions, Turtle recovery, motor audio and six-key lighting. All nine switch assignments start clear. The setup screen identifies conflicting assignments and offers a reset path when Turtle is unassigned. [Source](../COPY/WIDGETS/GlowFly) · [MIT notice](../LICENSE)
+
+### Desktop checks
+
+Run the tests from the extracted kit or repository root with Lua 5.3 or Lua 5.4.
+
+```sh
+cd COPY
+lua ../AfterGlow/TESTS/run.lua
+```
+
+All 19 scripts passed in both runtimes, including switch assignment, reset lockouts, mute, crash recovery and all 25 Meridian checkpoints. The scripted Sport replay finished in **1:30.24**. Desktop checks use simulated EdgeTX inputs. Verify hardware frame rate, saved bindings, switch direction, speaker output and LED brightness on your radio.

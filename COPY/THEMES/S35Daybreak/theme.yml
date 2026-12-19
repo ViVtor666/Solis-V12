@@ -1,0 +1,19 @@
+---
+summary:
+   name: S35 Daybreak
+   author: Solis
+   info: Blue and tangerine
+colors:
+   PRIMARY1:    0xF7FBFF
+   PRIMARY2:    0x071C37
+   PRIMARY3:    0x47789F
+   SECONDARY1:  0xC7E4FF
+   SECONDARY2:  0x123963
+   SECONDARY3:  0x0D294D
+   FOCUS:       0xFF993D
+   EDIT:        0x76D8FF
+   ACTIVE:      0x105387
+   WARNING:     0xFF827A
+   DISABLED:    0x94BBE5
+   QM_BG:       0x0A2644
+   QM_FG:       0xF1FAFF

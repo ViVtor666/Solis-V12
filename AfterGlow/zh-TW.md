@@ -1,30 +1,33 @@
-# AfterGlow Simulator 1.00 繁體中文手冊
+# AfterGlow Simulator 1.02 繁體中文手冊
 
-**V12 Max · Meridian · 公開版**  
-[English](README.md) · [雙語快速圖解](../Solis-AfterGlow-Quickstart.pdf) · [賽道全圖](Meridian.png) · [版本紀錄](#版本紀錄)
+**公開版 · HelloRadioSky V12 Max · EdgeTX · 320 × 240**
 
-選 **ARCADE**，打開 **GlowFly**，就能直接用遙控器飛。內建五吋 Sport、涵道 Whoop、五個練習起點和一條 25 個檢查點的計時賽道。無須連接電腦模擬器，也不用先裝 Solis。若要看電腦模擬器的搖桿輸入，請用另一個名為 **SIM** 的模型和 **Solis** Widget。
+[系統介紹](../README.md) · [English](README.md) · [自訂按鍵](#自訂按鍵) · [起飛與飛行](#起飛與飛行) · [撞擊與翻機](#撞擊與翻機) · [Meridian 計時賽](#meridian-計時賽) · [機型與油門](#機型與油門) · [版本紀錄](#版本紀錄)
 
-| GATES 起點 | RUSH 六連門 | HIGH 上層門 |
-| --- | --- | --- |
-| ![第一組門和地面路線](Screens/AfterGlow-Gate.png) | ![夕陽下的直線低飛](Screens/AfterGlow-Sunset.png) | ![進入上層門](Screens/AfterGlow-High.png) |
-| 金色箭頭指向下一個引導點。 | 先把遠方的門框對齊再加速。 | 進雙層門前先爬高。 |
+選 **ARCADE**，開啟 **GlowFly**，就能直接在遙控器上飛。遊戲內建 Sport 五吋機與 Whoop 涵道機，能從五個起點練習，或挑戰 Meridian 的 25 個檢查點。撞上門框後可以原地救機，繼續完成這一圈。
 
-截圖取自公開版 Lua 程式，以模擬搖桿輸入和 320 × 240 畫面重播。字型、線條和實機可能略有差異。
+AfterGlow 可以獨立安裝。若要在電腦模擬器飛行時查看搖桿輸入，請改用 **SIM** 模型與 **Solis3** Widget。SIM 的主題快捷鍵和 ARCADE 的自訂操作分開設定。
+
+| 傾轉對準 Twin A | 碰撞後繼續飛行 | 進入下一圈 |
+| :---: | :---: | :---: |
+| ![Sport 以 29 km/h 接近 Twin A](Screens/AfterGlow-Twin.png) | ![碰撞後顯示 HIT ARMED](Screens/AfterGlow-Impact.png) | ![Sport 最佳圈速 1:30.24，進入第二圈](Screens/AfterGlow-Lap.png) |
+| 05/25 表示目標為第五個檢查點，距離還有 8 m。 | HIT ARMED 表示馬達仍有動力，可以立即救機。 | PB 顯示目前機型在本次遊戲的最佳圈速。 |
+
+本頁的設定與飛行畫面均由 **1.02 公開版**在電腦模擬搖桿輸入，以 320 × 240 解析度繪製。實機字型和線條可能略有不同。
 
 ## 安裝與更新
 
 適用目標為 HelloRadioSky V12 Max、EdgeTX 2.12.6、320 × 240 彩色螢幕。以下操作以 Mode 2 為例。
 
 1. 飛機斷電，備份 SD 卡和模型。接上 USB，選 **USB Storage (SD)**。請勿操作 `EDGETX_UF2`。
-2. 解壓縮，把 `COPY/` **裡面**的資料夾合併到 SD 卡根目錄，保留其他檔案。只裝遊戲時只需 `COPY/WIDGETS/GlowFly/`。卡內應是 `/WIDGETS/GlowFly/main.lua` 加上同層另外七個 Lua 檔。安全退出後重開機。
+2. 解壓縮，將 `COPY/WIDGETS/GlowFly/` 裡的**八個 Lua 檔**複製到 SD 卡的 `/WIDGETS/GlowFly/`。若沒有 GlowFly 就建立該資料夾。確認 `/WIDGETS/GlowFly/main.lua` 存在。保留其他 Widget、`SCRIPTS` 與模型設定，文件與測試留在電腦。安全退出後重開機。
 3. 新建空白模型，名稱必須是 **ARCADE**。確認 **Internal RF 與 External RF 都是 OFF**，接收機未連線。遊戲會檢查模型名稱、兩個模組狀態及 RSSI 是否為零，無法替你關閉 RF。
 4. 在 **UI Setup** 選 1×1 全螢幕，隱藏頂列、微調、滑桿與飛行模式，從 **Setup widgets** 加入 **GlowFly**。
 5. 若要使用六顆燈鍵，進入 ARCADE 的 **MDL → Model Setup → Customizable Switches**。獨立按鍵可設為 **Group ---、Type Toggle**，開啟 ON 和 OFF 兩個顏色的 **Lua Override**。檢查 Special Functions 和 Global Functions，避免同時執行其他 RGB 腳本。想保留其他燈效就開啟 `NoLED`。
 
-**第一次安裝也可以用空白範本。** [Template/model912.yml](Template/model912.yml) 已設定單格全螢幕、六顆獨立燈鍵，九個動作皆未綁定。若要用它代替步驟 3–5，請先確認 `/MODELS/` 裡沒有 ARCADE，選一個**未使用的模型編號**再複製。重開機後從 All Models 選 ARCADE，先確認內外 RF 皆關閉。範本只做過檔案結構驗證。若未出現在清單中，改用手動安裝即可。
+**從舊版更新。** 先切離 ARCADE，把原本的 GlowFly 資料夾備份到電腦，再一起更新八個 Lua 檔。若 GlowFly 裡留有舊的 `.luac` 編譯檔，移至電腦備份。保留原本模型與 Widget，15 個選項的順序不變。若舊版依靠預設按鍵，更新後請在 Widget settings 明確指定。
 
-**從個人版更新**時先切離 ARCADE。把舊版 GlowFly 整個資料夾移到電腦備份，換入新版八個 Lua 檔，避免混入舊的 `.luac`。保留原本模型和 Widget，15 個設定欄位的順序沿用舊版。不要用範本蓋掉原模型。曾依靠程式自動補回的開關，更新後需要明確指定一次。
+**第一次練習。** 建議先綁 Arm 和 Reset，再加上 Angle 練習自穩。想比較兩種機型的手感，可以多綁一顆 Tune。
 
 ## 自訂按鍵
 
@@ -37,10 +40,10 @@
 
 | 欄位 | 用途 | 建議配置 |
 | --- | --- | --- |
-| `Arm` | OFF 切換到 ON 才啟動模擬馬達。解除後停槳。 | 單獨一顆可保持位置的開關 |
+| `Arm` | 從 OFF 切到 ON 啟動模擬馬達，解除後停槳。手動 Reset 有例外，見下方說明。 | 單獨一顆可保持位置的開關 |
 | `Angle` | 啟用自穩。兩個模式都沒選時就是 AIR。 | 另一顆三段開關的其中一段 |
 | `CrashFlip` | 解除 Arm、倒扣停穩後啟動翻機。 | 與 Angle 同桿的另一段，留一段給 AIR |
-| `Reset` | 回到目前起點，結束當圈並重新計分。 | 容易按到的瞬時鍵 |
+| `Reset` | 回到目前起點，結束當圈。操作時可保持 Arm 開啟。 | 容易按到的瞬時鍵 |
 | `Prev`、`Next` | 前一個、下一個練習起點，重新計分。 | 兩顆獨立鍵或第三顆三段開關的兩端 |
 | `Tune` | 在 Sport 和 Whoop 之間切換，回到起點。 | 瞬時鍵 |
 | `Pause` | 飛行或救機時暫停，再觸發一次繼續。 | 瞬時鍵 |
@@ -74,6 +77,12 @@
 3. 空中可切 AIR 和 ANGLE。誤觸 CrashFlip 會顯示 **FLIP LOCKED**，保留原本飛行模式。暫停時變更 Arm 或 CrashFlip 可能讓恢復後的模擬馬達停轉。切到背景或刷新中斷超過 240 ms 會回起點。
 4. 結束時先收油、解除 Arm。下次實飛前，切回正確的飛行模型，完成平常的飛前檢查再接飛機電池。
 
+### Reset 後重新起飛
+
+保持 Arm 開啟、CrashFlip 關閉，按下已綁定的 **Reset**。油門降到 **5% 以下**並維持至少 **0.15 秒**，右桿回中。看到 **ARMED** 就能推油，無須重撥 Arm。若仍顯示 **HOLD THR LOW**，把油門收到底。看到 **STICKS** 就讓 Roll 與 Pitch 回中。
+
+這項操作只適用於手動重置。剛啟動、從背景返回、解除 RF 阻擋、切換起點或機型後，都要先把 Arm 撥到 OFF，再重新解鎖。
+
 ## 撞擊與翻機
 
 撞到門框或牆壁時，**HIT ARMED** 表示馬達還有動力。可以反打拉平、補油救回來。手動解除 Arm 後，機體會沿原本動量翻滾或滑行。正放停穩可以直接低油門重新解鎖。倒扣時照以下順序操作。
@@ -89,6 +98,12 @@
 原地救機可繼續當圈，救機時間會計入圈速。若不想救機，按 Reset，或在解除 Arm 並收油後，將 Yaw 向左打滿 1 秒。
 
 ## Meridian 計時賽
+
+| GATES 起點 | RUSH 六連門 | HIGH 上層門 |
+| --- | --- | --- |
+| ![第一組門和地面路線](Screens/AfterGlow-Gate.png) | ![轉向 RUSH 直線段](Screens/AfterGlow-Rush.png) | ![進入上層門](Screens/AfterGlow-High.png) |
+| 金色箭頭指向下一個引導點。 | 進直線段時把機身拉平。 | 進雙層門前先爬高。 |
+
 
 [![Meridian 賽道、屋頂俯衝、雙門繞柱和 Split-S](Meridian.png)](Meridian.png)
 
@@ -108,16 +123,25 @@ PB 是當次遊戲的最佳圈，兩種機型分開保存。分段負數表示�
 
 ## 機型與油門
 
+| Whoop · 第一個門 | Sport · RUSH 最後一道門 |
+| :---: | :---: |
+| ![Whoop 以 20 km/h 接近第一道門](../Preview/v37/arcade-whoop.png) | ![Sport 接近第 16 個檢查點](Screens/AfterGlow-Sunset.png) |
+| 高度 2.4 m · 油門 35% | 高度 3.1 m · 油門 27% |
+
+Whoop 鏡頭仰角為 25°，懸停油門比 Sport 高。按下 **Tune** 可切換機型，結束當圈並返回目前起點。
+
+
 | 水平飛行 | Sport 五吋 | Whoop 涵道機 |
 | --- | ---: | ---: |
-| 相機仰角 | 22° | 15° |
+| 相機仰角 | 30° | 25° |
 | 懸停油門 | 24% | 32% |
-| 靜止開始，收油至零 1 秒後掉高 | 5.29 m | 6.31 m |
-| 前速 54 km/h，收油至零 1 秒後掉高 | 4.04 m | 5.97 m |
+| 靜止開始，收油至零 1 秒後掉高 | 5.53 m | 6.31 m |
+| 前速 54 km/h，收油至零 1 秒後掉高 | 4.23 m | 5.97 m |
+| 懸停後推到滿油門，經過 50 ms 的上升速度 | 2.26 m/s | 1.16 m/s |
 
 Sport 有前速時可以多滑一段，Whoop 減速和下墜較快。練習時用 ANGLE 升到 8 m，收至一半懸停油門約半秒，再補油煞住下降。用 Tune 換機重試。兩架的 AIR 中心角速度 Roll / Pitch / Yaw 為 140 / 140 / 120 °/s，最大 680 / 680 / 540 °/s，Expo 0.30。ANGLE 最大指令傾角 45°。
 
-Gravity 在低於懸停轉速時加入額外下墜加速度。數字來自機身水平、馬達穩定在懸停轉速時的模擬。遊戲忽略風場、電池壓降、逐槳氣流和永久損傷，不能拿來估算真機救機高度或 PID。
+馬達轉速低於懸停需求時，模擬器會增加向下的加速度。數字來自機身水平、馬達穩定在懸停轉速時的模擬。遊戲忽略風場、電池壓降、逐槳氣流和永久損傷，不能拿來估算真機救機高度或 PID。
 
 ## 常見問題
 
@@ -137,7 +161,22 @@ Gravity 在低於懸停轉速時加入額外下墜加速度。數字來自機身
 
 ## 版本紀錄
 
-**1.00 公開版 · 2026 年 12 月 18 日**  
+**1.02 公開版 · 2026 年 12 月 18 日**  
+兩機超出懸停所需的額外推力增加 5%，懸停點維持 24% 與 32%。Sport 收油後下墜稍快，Whoop 恢復 1.00 的下墜與滑行手感。本套件也已更正首次設定頁的版本號。
+
+**1.01**  
+Sport 鏡頭仰角調高至 30°，Whoop 調高至 25°。手動 Reset 後可保持 Arm 開啟，收油回中即能重新起飛。要關閉馬達聲，請開啟 Widget settings 裡的 `Mute`。
+
+**1.00 公開版**  
 沿用 Gravity 飛行物理、Meridian 賽道、碰撞續飛、翻機、合成馬達聲與 Solis 六鍵燈效。新增首次設定畫面、九個可清空的動作欄位、具名衝突提示，以及未綁翻機時的重置提示。[原始碼](../COPY/WIDGETS/GlowFly) · [MIT 授權](../LICENSE)
 
-在 `COPY/` 執行 `lua ../AfterGlow/TESTS/run.lua`。桌面 Lua 5.3、5.4 均通過 17 組測試，Sport 重播通過 25 個檢查點，圈速 1:30.17。公開版使用模擬輸入驗證，仍待實機確認幀率、設定保存、開關方向、喇叭和燈效。
+### 桌面測試
+
+在解壓縮後的套件根目錄或原始碼根目錄，用 Lua 5.3 或 5.4 執行以下指令。
+
+```sh
+cd COPY
+lua ../AfterGlow/TESTS/run.lua
+```
+
+兩個 Lua 版本各通過 19 組測試，涵蓋按鍵、重置保護、靜音、翻機與賽道。Sport 模擬重播完成 Meridian 全部 25 個檢查點，圈速為 **1:30.24**。幀率、按鍵保存、開關方向、喇叭和燈光亮度仍要在遙控器上確認。

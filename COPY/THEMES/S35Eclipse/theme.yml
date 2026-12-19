@@ -1,0 +1,19 @@
+---
+summary:
+   name: S35 Eclipse
+   author: Solis
+   info: Black and gold
+colors:
+   PRIMARY1:    0xFFF6DE
+   PRIMARY2:    0x130D06
+   PRIMARY3:    0x9A7134
+   SECONDARY1:  0xEFD59A
+   SECONDARY2:  0x302310
+   SECONDARY3:  0x211807
+   FOCUS:       0xFFD15E
+   EDIT:        0xFFE7AE
+   ACTIVE:      0x624213
+   WARNING:     0xFF7868
+   DISABLED:    0xC0AA7B
+   QM_BG:       0x231808
+   QM_FG:       0xFFE8AD

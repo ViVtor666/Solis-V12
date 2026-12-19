@@ -63,7 +63,7 @@ local function test(e,whoop,name)
   debug.sethook(tick,'',1)
   for _=1,100 do e.integrate(p,.01,.4,.2,.2,.2,5) end
   debug.sethook()
-  print(name,'thrust:weight',1/(p.hoverRPM*p.hoverRPM),'50ms roll deg',roll,
+  print(name,'thrust:weight',1.05/(p.hoverRPM*p.hoverRPM)-.05,'50ms roll deg',roll,
     '50ms +12pp m/s',mid,'50ms full m/s',burst,'glide after 1s m/s',glide,
     'vertical max m/s',up,'level max km/h',3.6*speed,'VM per 50ms',count/100)
   return {roll=roll,mid=mid,burst=burst,glide=glide,up=up,speed=speed}

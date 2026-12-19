@@ -1,0 +1,19 @@
+---
+summary:
+   name: S36 Apex
+   author: Solis
+   info: Coral alpenglow
+colors:
+   PRIMARY1:    0xFFFAF0
+   PRIMARY2:    0x0C090E
+   PRIMARY3:    0x77565A
+   SECONDARY1:  0xFFD4BB
+   SECONDARY2:  0x312732
+   SECONDARY3:  0x211920
+   FOCUS:       0xFF947E
+   EDIT:        0xFFC882
+   ACTIVE:      0x66343D
+   WARNING:     0xFF7184
+   DISABLED:    0xDCC6C5
+   QM_BG:       0x261A21
+   QM_FG:       0xFFEADD

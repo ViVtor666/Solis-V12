@@ -4,7 +4,7 @@
 local cases = {
   "public", "bindings", "layout", "meter", "angle", "physics", "profiles",
   "descent", "circuit", "flights", "impact", "flip", "recovery", "timing",
-  "motor", "lights", "stress"
+  "motor", "lights", "reset101", "tune102", "stress"
 }
 for _,name in ipairs(cases) do
   print("\n-- " .. name)

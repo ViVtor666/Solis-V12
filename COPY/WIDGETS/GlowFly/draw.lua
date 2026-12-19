@@ -894,8 +894,8 @@ local function scene(p,city,w)
  active=route and w.course.path[w.cp][4]
  cx,cy,cz=p.x,p.y,p.z
  rx,ry,rz=p.rx,p.ry,p.rz
- local co,si=.927184,.374607
- if p.classic then co,si=.965926,.258819 end
+ local co,si=.866025404,.500000000 -- Sport 30 degrees
+ if p.classic then co,si=.906307787,.422618262 end
  fx,fy,fz=co*p.fx+si*p.ux,co*p.fy+si*p.uy,co*p.fz+si*p.uz
  tx,ty,tz=si*p.fx-co*p.ux,si*p.fy-co*p.uy,si*p.fz-co*p.uz
  skybox()

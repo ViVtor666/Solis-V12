@@ -1,0 +1,19 @@
+---
+summary:
+   name: S35 Aurora
+   author: Solis
+   info: Polar lights
+colors:
+   PRIMARY1:    0xEEFFFA
+   PRIMARY2:    0x03191B
+   PRIMARY3:    0x368181
+   SECONDARY1:  0xB7EFEA
+   SECONDARY2:  0x10393B
+   SECONDARY3:  0x072427
+   FOCUS:       0x47F5CE
+   EDIT:        0x9CDFFF
+   ACTIVE:      0x115951
+   WARNING:     0xFF717C
+   DISABLED:    0x8EBBB8
+   QM_BG:       0x06282D
+   QM_FG:       0xD8FFF8

@@ -27,7 +27,7 @@ local function body(p)
  assert(p.motor>=.0899 and p.motor<=1.001)
 end
 local p=start()
-print(_VERSION, 'hover RPM',p.hoverRPM,'full T:W',1/(p.hoverRPM*p.hoverRPM))
+print(_VERSION, 'hover RPM',p.hoverRPM,'full T:W',1.05/(p.hoverRPM*p.hoverRPM)-.05)
 near(p.hover,.24,.0001)
 p.motor=p.hoverRPM
 run(p,10,p.hover)

@@ -1,4 +1,4 @@
--- Afterglow | Air and Angle flight. SI units. Body axes = right, forward, up.
+-- AfterGlow 1.02 | Air and Angle flight. SI units. Body axes = right, forward, up.
 -- Reduced-order quad model: 5-inch freestyle or micro ducted whoop.
 -- Both modes keep manual throttle and free drift.
 local sqrt, abs, sin, cos = math.sqrt, math.abs, math.sin, math.cos
@@ -27,7 +27,7 @@ local sport=tune(.24,.26,.017,.014,.026,.016,.015,.075,.31,.009,.010,.024,.09)
 -- Low-collective training tune. The extra vertical acceleration is an
 -- intentional control exercise, not a change to the craft's rated thrust.
 -- It vanishes at hover. The 5-inch carries more height at speed.
-local sportCut=2.65/(sport.hover-idle)
+local sportCut=3.20/(sport.hover-idle)
 local whoopCut=4.70/(whoop.hover-idle)
 
 -- Betaflight Actual curve shape, center/max in degrees/s, 0.30 expo.
@@ -107,6 +107,9 @@ local function integrate(p,dt,throttle,roll,pitch,yaw,steps,ground)
   cmdZ=yaw
   local cfg=p.classic and whoop or sport
   local cmdM = rpm(throttle,cfg.curve)
+  -- Extra motor thrust above hover. Bound with both the request and
+  -- actual rotor speed to keep a full cut identical to the old Whoop.
+  local punch=cmdM>cfg.hover and .05*cfg.thrust or nil
   local nearRail = cmdM<lowRail or cmdM>.875
   local h = dt*.5
   local hh = h*.5
@@ -191,6 +194,10 @@ local function integrate(p,dt,throttle,roll,pitch,yaw,steps,ground)
     local drag=forward*speed+base+rotor*mid
     local side=lateral*speed*(vx*rx+vy*ry+vz*rz)
     local lift=thrust*mid*mid-(axial*speed-wind*mid)*(vx*ax+vy*ay+vz*az)
+    if punch and mid>hover then
+      local r=mid<cmdM and mid or cmdM
+      lift=lift+punch*(r-hover)*(r+hover)
+    end
     local du=dt*(lift*ax-drag*vx-side*rx)
     local dv=dt*(lift*ay-drag*vy-side*ry)
     -- Apply vertical loading after motor lag, never a velocity reset.
@@ -198,12 +205,12 @@ local function integrate(p,dt,throttle,roll,pitch,yaw,steps,ground)
     -- create its own lift. The Whoop sheds horizontal speed as before.
     local vertical=lift*az-drag*vz-side*rz-G
     if mid<hover then
-      local gain=micro and whoopCut or sportCut/(1+.015625*(vx*vx+vy*vy))
+      local gain=micro and whoopCut or sportCut/(1+.0095*(vx*vx+vy*vy))
       vertical=vertical-(hover-mid)*gain
     end
     if micro and vz<0 then
       -- Reduce only the damping due to sink. Retain tilted prop forces,
-      -- sideways drag, spool-up and the original level/climb dynamics.
+      -- sideways drag and spool-up.
       local zdrag=drag+lateral*speed*rz*rz+(axial*speed-wind*mid)*az*az
       vertical=vertical+.65*vz*zdrag
     end

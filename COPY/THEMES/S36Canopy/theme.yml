@@ -1,0 +1,19 @@
+---
+summary:
+   name: S36 Canopy
+   author: Solis
+   info: Sunlit forest stream
+colors:
+   PRIMARY1:    0xFFFAF0
+   PRIMARY2:    0x050E0A
+   PRIMARY3:    0x496231
+   SECONDARY1:  0xEDFFC7
+   SECONDARY2:  0x1C3221
+   SECONDARY3:  0x0C2017
+   FOCUS:       0xD8ED8A
+   EDIT:        0xFFF1BB
+   ACTIVE:      0x39512B
+   WARNING:     0xFF8773
+   DISABLED:    0xC3CEAD
+   QM_BG:       0x13261A
+   QM_FG:       0xF2FFDC

@@ -40,8 +40,8 @@ local z=w.p.z
 run(40) assert(w.p.z==z)
 press(30) assert(not w.paused and w.p.z>z)
 press(-18) run(15) assert(w.arm==0 and w.state==0 and w.p.z==.18)
-thr=-1024 run(10) assert(w.state==1 and w.arm==0)
-thr=-287 run(5) assert(w.state==1 and w.arm==0)
+thr=-1024 run(2) assert(w.arm==0) run(8) assert(w.state==1 and w.arm==1)
+thr=-287 run(5) assert(w.state==2 and w.arm==1)
 sw[4]=false thr=-1024 run(5)
 -- RF or background changes cannot cause an automatic launch or toggle.
 rf=1 run(2) sw[24]=true rf=0 run(2)
