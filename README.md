@@ -8,21 +8,37 @@ Follow a flight, check a USB stick input or race through Meridian using the same
 | ![Daybreak flight instruments on a 4S quad](Preview/v37/flight.png) | ![Apex runway and two stick traces](Preview/v37/sim.png) | ![Sport turning through Meridian](Preview/v37/arcade.png) |
 | Your flight model · **Solis3** | `SIM` · **Solis3** | `ARCADE` · **GlowFly** |
 
-[Downloads](#downloads) · [Solis interface](#solis) · [Six themes](#six-themes) · [AfterGlow](#afterglow-simulator) · [Installation](#installation) · [繁體中文](#快速安裝) · [Illustrated PDF](Solis-AfterGlow-Quickstart.pdf)
+[Downloads](#downloads) · [Solis Signature](#solis-signature) · [Solis interface](#solis) · [Six themes](#six-themes) · [AfterGlow](#afterglow-simulator) · [Installation](#installation) · [繁體中文](#快速安裝) · [Illustrated PDF](Solis-AfterGlow-Quickstart.pdf)
 
 ## Downloads
 
 | Choose one | Inside the ZIP |
 | --- | --- |
-| **[Complete system · 完整套件](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-AfterGlow-V12-3.7.0-HF3-1.02.zip)** | Solis 3.7.0 HF3, AfterGlow 1.02 Community, both manuals and all six themes |
-| [Solis 3.7.0 HF3 · 儀表板單獨下載](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-V12-v3.7.0-HF3-Community.zip) | Flight dashboard, GPS, summaries, PC stick monitor, sounds and optional EdgeTX themes |
+| **[Complete system · 完整套件](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-AfterGlow-V12-3.7.0-HF3-1.02-Signature.zip)** | Solis 3.7.0 HF3, AfterGlow 1.02 Community, both manuals, six themes and Solis Signature |
+| [Solis 3.7.0 HF3 · 儀表板單獨下載](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-V12-v3.7.0-HF3-Community-Signature.zip) | Flight dashboard, GPS, summaries, PC stick monitor, sounds, optional EdgeTX themes and Solis Signature |
 | [AfterGlow 1.02 Community · 模擬器單獨下載](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/AfterGlow-Simulator-V12-v1.02-Community.zip) | The playable FPV simulator, nine assignable switches, Meridian map and replay tests |
+
+**Already running Solis?** [Solis Signature · 只更新開關機圖片](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-Signature-V12-IMAGES.zip) contains just two PNGs. [See the screens and installation steps](#solis-signature).
 
 **Already on Solis 3.7.0 HF2?** [SIM motion fix only · 三檔修正包](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis3-v3.7.0-HF3-SIM.zip) has three loose files. Copy `main.lua`, `c1.png` and `c3.png` into **`/WIDGETS/Solis3/`**. This leaves the playable simulator and your bindings alone. Earlier versions should use the full Solis download.
 
 [SHA-256 checksums](https://github.com/ViVtor666/Solis-V12/blob/main/downloads/SHA256SUMS) · [Previous packages](https://github.com/ViVtor666/Solis-V12/tree/main/downloads) · [Release notes](#release-notes) · [Test coverage](CHECKS.txt)
 
-Screenshots below come from the shipped Lua widgets running with simulated inputs at the radio’s native resolution. The AfterGlow desktop renderer approximates the firmware font. The short motion preview enlarges the sky for visibility.
+Widget screenshots below come from the shipped Lua widgets running with simulated inputs at the radio’s native resolution. The AfterGlow desktop renderer approximates the firmware font. The short motion preview enlarges the sky for visibility.
+
+## Solis Signature
+
+| Power on · 開機 | Hold to power off · 關機倒數 |
+| :---: | :---: |
+| ![Gold Solis emblem above the first light in the mountains](COPY/IMAGES/splash.png) | ![Simulated EdgeTX countdown over the same valley at dusk](Preview/v37/signature-countdown.png) |
+
+All six themes share one fixed pair of images. The sun rises over the mountains at startup and the last light fades in the same valley at shutdown. Keys **4 / 5** still switch the widget theme. EdgeTX draws the power symbol and timer over the [shutdown background](COPY/IMAGES/shutdown.png). The preview on the right simulates the countdown. The firmware controls the final power screen.
+
+**Install just the artwork.** Back up `/IMAGES/splash.png` and `/IMAGES/shutdown.png` on your SD card. Open the [two-file ZIP](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/Solis-Signature-V12-IMAGES.zip) or `COPY/IMAGES` in either Solis package. Copy both PNGs into the existing `/IMAGES/` folder, replacing only the two matching files. Eject safely and restart. To undo the change, restore both originals.
+
+**六個主題共用一組開關機畫面。** 開機是晨光，關機是同一片山谷的餘暉。按 **4 / 5** 仍可切換 Widget 主題。右圖是關機倒數模擬，電源符號、倒數環和最後一幕由 EdgeTX 繪製。
+
+只更新圖片時，先備份 SD 卡 `/IMAGES/` 裡的兩張原圖。將小更新包或完整套件 `COPY/IMAGES` 內的 `splash.png` 和 `shutdown.png` 複製到原資料夾，只覆蓋同名檔。安全退出後重開機。還原時拷回備份即可。
 
 ## Solis
 
@@ -261,7 +277,7 @@ The flight model adds downward acceleration below hover for training. The figure
 
 1. Back up the SD card, power off the aircraft and extract one [download](#downloads). Open its **COPY** folder.
 2. Merge `WIDGETS/Solis3` and/or `WIDGETS/GlowFly` into the matching directory on the card. Install `SOUNDS/SOLIS` for Solis cues. The card should contain `/WIDGETS/Solis3/main.lua` or `/WIDGETS/GlowFly/main.lua` directly.
-3. Optionally install the individual folders from `THEMES`. Back up your own splash and shutdown images before using `IMAGES`. Button 4 or 5 changes the widget palette without rewriting startup files.
+3. Optionally install the individual folders from `THEMES`. For [Solis Signature](#solis-signature), back up both originals and copy the two PNGs from `COPY/IMAGES` to `/IMAGES/`. Keep all other files in place.
 4. Eject safely and reboot. Choose one full-screen layout on each model, hide the top bar, trims, sliders and flight mode, and add the intended widget. Use App mode if required.
 
 **On macOS**, if Finder offers only Replace, open each product folder and copy its contents to the corresponding folder. Keep other widgets, scripts, models and radio settings intact. Nothing in these kits requires replacing `SCRIPTS` or reinstalling ExpressLRS.
@@ -280,7 +296,7 @@ Remove propellers for bench checks. Confirm the aircraft model, switches, cell c
 
 [完整套件和單獨下載](#downloads) · [Solis 儀表板詳解](SOLIS.zh-TW.md) · [AfterGlow 操作與賽道](AfterGlow/zh-TW.md) · [中英圖解 PDF](Solis-AfterGlow-Quickstart.pdf)
 
-先備份 SD 卡。解壓後打開 **COPY**，將 `Solis3`、`GlowFly` 分別合併至 SD 卡的 `WIDGETS`。音效放在 `SOUNDS/SOLIS`，系統主題與開關機圖可選裝。若 Finder 只有「取代」，請打開各產品資料夾，只覆蓋裡面的同名檔案。保留整個 `SCRIPTS`、模型設定和其他 Widget。
+先備份 SD 卡。解壓後打開 **COPY**，將 `Solis3`、`GlowFly` 分別合併至 SD 卡的 `WIDGETS`。音效放在 `SOUNDS/SOLIS`，系統主題可選裝。六套主題共用[同一組開關機圖](#solis-signature)。若 Finder 只有「取代」，請打開各產品資料夾，只覆蓋裡面的同名檔案。保留整個 `SCRIPTS`、模型設定和其他 Widget。
 
 | 使用方式 | 模型和 Widget | 主要操作 |
 | --- | --- | --- |
@@ -296,6 +312,7 @@ Remove propellers for bench checks. Confirm the aircraft model, switches, cell c
 
 | Version | Highlights |
 | --- | --- |
+| **Solis Signature** | One startup and shutdown pair for every theme. Only the two images change on the SD card. |
 | **Solis 3.7.0 HF3** | Animated Daybreak flock, clean Aurora sky, a single moving meteor and a clean Still mode. |
 | **HF2** | Pixel-art PC SIM landscapes, sparse Eclipse sky and a new coral Apex summit. |
 | **HF1** | Clean black disc on Eclipse standby. |
@@ -314,7 +331,7 @@ python -B tests/solis/sky.py COPY
 python release.py
 ```
 
-The last command builds the three Community archives, the HF2-to-HF3 patch and a checksum file in `dist/`. Verify a download against the matching entry in [SHA256SUMS](https://github.com/ViVtor666/Solis-V12/blob/main/downloads/SHA256SUMS).
+The last command builds the three Community archives, the HF2-to-HF3 patch, the two-file Signature ZIP and a checksum file in `dist/`. Verify a download against the matching entry in [SHA256SUMS](https://github.com/ViVtor666/Solis-V12/blob/main/downloads/SHA256SUMS).
 
 ## Credits and licensing
 

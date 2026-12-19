@@ -1,4 +1,4 @@
-"""Build three reproducible Community ZIPs from this checkout. Python 3.10+."""
+"""Build the Community ZIPs and two focused upgrades from this checkout. Python 3.10+."""
 from hashlib import sha256
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
@@ -9,9 +9,10 @@ ROOT = Path(__file__).resolve().parent
 OUT = ROOT / 'dist'
 VERSIONS = ('3.7.0-HF3', '1.02')
 SOLIS, GLOW = VERSIONS
-BOTH = f'Solis-AfterGlow-V12-{SOLIS}-{GLOW}.zip'
-DASH = f'Solis-V12-v{SOLIS}-Community.zip'
+BOTH = f'Solis-AfterGlow-V12-{SOLIS}-{GLOW}-Signature.zip'
+DASH = f'Solis-V12-v{SOLIS}-Community-Signature.zip'
 GAME = f'AfterGlow-Simulator-V12-v{GLOW}-Community.zip'
+BOOT = 'Solis-Signature-V12-IMAGES.zip'
 PATCH = f'Solis3-v{SOLIS}-SIM.zip'
 S = 'COPY/WIDGETS/Solis3'
 G = 'COPY/WIDGETS/GlowFly'
@@ -24,6 +25,18 @@ def files(subdir):
 def require(ok, msg):
     if not ok:
         raise ValueError(msg)
+
+def signature():
+    data = {}
+    for name in ('splash.png', 'shutdown.png'):
+        image = (ROOT / 'COPY/IMAGES' / name).read_bytes()
+        # Native V12 display, opaque 8-bit RGB, non-interlaced.
+        require(image[:29] == bytes.fromhex(
+            '89504e470d0a1a0a 0000000d 49484452 00000140 000000f0 0802000000'
+        ), 'unexpected Signature format: ' + name)
+        data[name] = image
+    require(data['splash.png'] != data['shutdown.png'], 'duplicate Signature images')
+    return data
 
 def validate():
     expected = {f'{G}/{n}.lua' for n in 'main city course draw impact lights motor physics'.split()}
@@ -71,6 +84,7 @@ def archive(name, data):
 
 def main():
     validate()
+    artwork = signature()
     OUT.mkdir(exist_ok=True)
     common={'LICENSE','Solis-AfterGlow-Quickstart.pdf','CHECKS.txt'}|files('Licenses')
     dash=(files('COPY')-files(G))|{'SOLIS.md','SOLIS.zh-TW.md'}|files('tests/solis')
@@ -86,13 +100,14 @@ def main():
         '先備份，只合併 `COPY` 裡對應的資料夾，保留原本模型和腳本。\n\n'+steps+
         '\n\n## Downloads\n\n[All three packages and release notes]('+url+'#downloads)\n')
     panel=intro('Solis 3.7.0 HF3','[Field guide](SOLIS.md) · [繁體中文](SOLIS.zh-TW.md)',
-        'Install `WIDGETS/Solis3` and `SOUNDS/SOLIS`. The six EdgeTX themes and startup artwork are optional. Add **Solis3** to a full-screen zone.\n\n安裝上述兩個資料夾，選擇全螢幕 Solis3。系統主題和開關機圖片可選裝。')
+        'Install `WIDGETS/Solis3` and `SOUNDS/SOLIS`. For the fixed Solis Signature screens, back up the two matching files in `/IMAGES/` and copy only `splash.png` and `shutdown.png` there. The six themes affect the interface. Add **Solis3** to a full-screen zone.\n\n安裝上述兩個資料夾，選擇全螢幕 Solis3。六套介面主題共用同一組 Solis Signature 開關機圖。先備份原圖，再複製 `splash.png` 和 `shutdown.png` 到 SD 卡的 `/IMAGES/`。')
     arcade=intro('AfterGlow 1.02 Community','[Flight guide](AfterGlow/README.md) · [繁體中文](AfterGlow/zh-TW.md)',
         'Install `WIDGETS/GlowFly`. Use a separate `ARCADE` model with both RF modules off and no receiver link. Assign Arm and Reset in Widget settings.\n\n用獨立的 ARCADE 模型，關閉內外射頻、確認沒有接收機連線，加入 GlowFly 並自行設定 Arm 和 Reset。')
     hashes=build(BOTH,system,(ROOT/'README.md').read_text(encoding='utf-8'))
     hashes+=build(DASH,common|dash,panel)
     hashes+=build(GAME,common|game,arcade)
     hashes+=archive(PATCH, {n:(ROOT/S/n).read_bytes() for n in ('main.lua','c1.png','c3.png')})
+    hashes+=archive(BOOT, artwork)
     (OUT/'SHA256SUMS').write_bytes(hashes.encode('ascii'))
 
 if __name__=='__main__':

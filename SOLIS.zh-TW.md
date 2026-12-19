@@ -24,7 +24,17 @@
 | `WIDGETS/Solis3/` | 完整複製到 `/WIDGETS/Solis3/`。包含儀表板、導航、RGB 控制和美術素材。 |
 | `SOUNDS/SOLIS/` | 複製到 `/SOUNDS/SOLIS/`。內有 15 個專用音檔，可保留原系統語音包。 |
 | `THEMES/` | 選用。將各個 S35、S36 主題資料夾加入 `/THEMES/`，讓 EdgeTX 選單和背景使用相同配色。 |
-| `IMAGES/` | 選用。先備份原圖，再將 `splash.png` 和 `shutdown.png` 放入 `/IMAGES/`。實際顯示取決於韌體。 |
+| `IMAGES/` | Solis Signature。六個主題共用同一組開關機圖。實際顯示取決於韌體。 |
+
+### Solis Signature
+
+| 開機 | 關機倒數模擬 |
+| :---: | :---: |
+| ![金色山峰與晨光](COPY/IMAGES/splash.png) | ![山谷餘暉上的 EdgeTX 倒數](Preview/v37/signature-countdown.png) |
+
+開關機畫面固定一套，與 Widget 和選單主題分開。按 **4 / 5** 依然可以切換 Widget 主題。電源圖示、倒數環及關機最後一幕由 EdgeTX 繪製。
+
+只更新圖片時，先將 SD 卡 `/IMAGES/` 裡的 `splash.png`、`shutdown.png` 備份到電腦。把 Signature 小更新包或完整套件 `COPY/IMAGES` 裡的兩張 PNG 複製到原本的 `/IMAGES/`，只覆蓋同名檔案。安全退出後重開機。想還原時再複製回原圖即可。
 
 ### 舊版升級與還原
 

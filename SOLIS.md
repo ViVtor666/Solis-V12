@@ -9,7 +9,7 @@ Open the Solis3 widget on a flight model. The full-screen landscape gives way to
 | :---: | :---: | :---: |
 | ![Standby artwork under the model name, time and TX battery](Preview/v37/standby.png) | ![Flight dashboard with battery, horizon and link readings](Preview/v37/flight.png) | ![Flight summary with elapsed time and recorded extremes](Preview/v37/summary.png) |
 
-Images in this guide are rendered from the widget with simulated telemetry. The display targets Betaflight flight modes and ExpressLRS 3.x telemetry. Sensor names, LCD colors, sound timing and programmable lights can vary with firmware and hardware. Keep the radio and flight controller warnings enabled. Telemetry can be delayed or incomplete. Always keep a separate primary flight reference.
+Widget screenshots use simulated telemetry. The display targets Betaflight flight modes and ExpressLRS 3.x telemetry. Sensor names, LCD colors, sound timing and programmable lights can vary with firmware and hardware. Keep the radio and flight controller warnings enabled. Telemetry can be delayed or incomplete. Always keep a separate primary flight reference.
 
 ## Install
 
@@ -24,7 +24,17 @@ Images in this guide are rendered from the widget with simulated telemetry. The 
 | `WIDGETS/Solis3/` | `/WIDGETS/Solis3/` contains the dashboard, navigation, RGB driver and artwork. Copy the entire set. |
 | `SOUNDS/SOLIS/` | `/SOUNDS/SOLIS/` contains the widget's 15 audio cues. Keep your existing system voice pack. |
 | `THEMES/` | Optional. Add the individual S35 and S36 folders to `/THEMES/` for matching EdgeTX menus and wallpapers. |
-| `IMAGES/` | Optional. Back up your originals before copying `splash.png` and `shutdown.png` into `/IMAGES/`. Support varies by firmware. |
+| `IMAGES/` | Solis Signature. The same two images work across all six themes. Support varies by firmware. |
+
+### Solis Signature
+
+| Startup | Shutdown countdown (simulation) |
+| :---: | :---: |
+| ![Solis sunrise](COPY/IMAGES/splash.png) | ![EdgeTX countdown over dusk](Preview/v37/signature-countdown.png) |
+
+The fixed startup and shutdown artwork is independent of the widget and menu themes. EdgeTX draws the power symbol, countdown and final power screen. Keys **4 / 5** still cycle the widget themes.
+
+For an artwork-only update, back up the original `splash.png` and `shutdown.png` on your computer. Copy both PNGs from the Signature ZIP or `COPY/IMAGES` into the existing `/IMAGES/` folder on the SD card. Replace only those two files. Eject safely and restart. Restore both originals to roll back.
 
 ### Upgrade and rollback
 
