@@ -9,7 +9,7 @@ local function setCFSLedColor(key,r,g,b)
     return rawCFS(key,r,g,b)
   end
 end
--- SOLIS 3.6.2 | EdgeTX 2.12, HelloRadioSky V12.
+-- SOLIS 4.1.0 | EdgeTX 2.12, HelloRadioSky V12.
 -- Optional independent Special Function: ON / RGB LED / solis / enabled, repeating.
 -- Choose Lua Override for the desired SW1..SW6 OFF and ON colours.
 -- Read-only telemetry. No writes to radio settings, switches or channels.
@@ -17,7 +17,8 @@ end
 local AUX = 0        -- V12 decorative strip slot, not the GPIO status light. Set -1 to skip.
 local BRIGHT = 68     -- percent, 0..100
 -- Standalone Special Function only. Automatic lighting follows the widget.
--- 0 Orbit, 1 Aurora, 2 Eclipse, 3 Daybreak, 4 Midnight, 5 Apex, 6 Canopy.
+-- 0 Orbit, 1 Aurora, 2 Eclipse, 3 Daybreak, 4 reserved, 5 Apex, 6 Canopy.
+-- 7 Lantern, 8 Sakura, 9 Route 66, 11 Cassini, 12 Powder, 13 Cappadocia.
 local THEME = 0
 -- Standalone only. Match the actual arm channel, or nil to disable the veto.
 -- A low output never proves disarm. The widget supplies its own ArmCH setting.
@@ -62,11 +63,17 @@ end
 local palettes={
   [0]={0xACF6FF,0x28BDFF,0x1864FF,0xC6FBFF,0x42CCFF,0x2376FF,0x50A5FF,0x9DEFFF, 590,78},
   {0x93FFDE,0x18EFC5,0x0396AD,0xB0FFF0,0x43EEC2,0x00A5AD,0x43FFBF,0x77EFFF, 510,116},
-  {0xFFE89D,0xFFB72B,0xC46A0B,0xFFEFAF,0xFFC04B,0xB56815,0xFFAC32,0xFFEAB0, 630,-43},
+  {0xfff19d,0xffe02b,0xc4a90b,0xfff3af,0xffe54b,0xb59e15,0xffe132,0xfff4b0, 630,-43},
   {0xFF8425,0x68CAFF,0x1778FF,0xFF9839,0x6ED9FF,0x247CFF,0xFF9437,0x67D4FF, 720,64},
   {0xE1C5FF,0xC180FF,0x7339EE,0xEED4FF,0xB580FF,0x713DE6,0xBA82FF,0xE2D5FF, 375,-128},
   {0xFFE6C6,0xFF9969,0xFF5934,0xFFF0DB,0xFFAC84,0xFF613C,0xFF7951,0xFFDAB3, 670,-65},
-  {0xFFF0A6,0xC0E455,0x69B429,0xFFF1BB,0xD5EC6B,0x7FBE3B,0xB0E660,0xFFF3AD, 740,94}
+  {0xFFF0A6,0xC0E455,0x69B429,0xFFF1BB,0xD5EC6B,0x7FBE3B,0xB0E660,0xFFF3AD, 740,94},
+  {0xFFA565,0x29D6CF,0x127DCE,0xFF662B,0x39DFCE,0x0876BC,0xFF955C,0x56E3DF, 615,81},
+  {0xFFD6E8,0xFE86BB,0x5EC6FF,0xFFCEE6,0xFF74A9,0x58BFFF,0xFF9DCB,0x89DCFF, 792,-93},
+  {0xFFDF88,0xFF8D37,0xD14B52,0xFFD767,0xFF792D,0xB23562,0xFF9951,0xFFDF88, 709,91},
+  [11]={0xEAD2FF,0xA06CFF,0x5667F6,0xEEDAFF,0xB17AFF,0x6094FF,0xC293FF,0x97BEFF, 885,-96},
+  [12]={0xFF8846,0x8FEAFF,0x246BFF,0xFF9B52,0x91F7FF,0x2088FF,0xFF944C,0x86EAFF, 610,68},
+  [13]={0xFFE1A0,0xFF954B,0xBB447D,0xFFE9AC,0xFFA756,0xDB5889,0xFFAF66,0xF592BF, 810,-84}
 }
 local function colour(hex,f)
   return (hex//65536)*f,((hex//256)%256)*f,(hex%256)*f

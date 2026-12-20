@@ -1,4 +1,4 @@
--- SOLIS 3.7.0 | Read-only instrument pages. No writes to model, radio or SD.
+-- SOLIS 4.1.2 | Read-only instrument pages. No writes to model, radio or SD.
 local text,width,ui,bounded,folder=...
 folder=folder or "/WIDGETS/Solis3/"
 local abs,min,max,floor,sqrt,cos,sin,rad,deg=math.abs,math.min,math.max,math.floor,math.sqrt,math.cos,math.sin,math.rad,math.deg
@@ -271,10 +271,20 @@ local function openPage(key,id,w,h)
   end
 end
 local function picture(n,id,k,x,y,w,h)
-  if n.skin~=id then n.skin,n.rep,n.nav=id,nil,nil end
-  if n[k]==nil then
-    local ok,b=pcall(openPage,k,id,w,h)
-    n[k]=ok and b or false
+  if n.skin~=id then
+    n.skin,n.rep,n.nav=id,nil,nil
+    n.repRetry,n.navRetry,n.repTries,n.navTries=nil,nil,nil,nil
+  end
+  if not n[k] then
+    local retry,tries=k.."Retry",k.."Tries"
+    local now=getTime()
+    if n[k]==nil then n[tries]=0 end
+    if n[k]==nil or (n[retry] and now>=n[retry]) then
+      local ok,b=pcall(openPage,k,id,w,h)
+      n[k]=ok and b or false
+      n[tries]=(n[tries] or 0)+1
+      n[retry]=not n[k] and n[tries]<3 and now+100*n[tries] or nil
+    end
   end
   if n[k] and lcd.drawBitmap then if x then lcd.drawBitmap(n[k],x,y) end return true end
 end
@@ -602,12 +612,13 @@ local tern35={
 -- display coordinates, strictly below y=23 and above the y=213 status line.
 local waters35={
  {188,187,rgb(0xc2fff2),rgb(0x3deac2),rgb(0xdbfff9)},
- {183,207,rgb(0xffda82),rgb(0xffaf49),rgb(0xfff6cc)},
+ {166,178,rgb(0xffe873),rgb(0xe4c944),rgb(0xfffaca)},
  {210,188,rgb(0xffedbf),rgb(0xffab55),rgb(0x0e2649)},
  {224,179,rgb(0xffeaff),rgb(0xc9a0ff),rgb(0xe3d4ff)}
 }
 local stars35={
  {179,36,261,34,184,55,229,34,207,60,272,81,36,81},
+ [2]={23,29,57,53,76,74,246,33,297,57,278,69},
  [4]={295,43,207,45,238,48,155,67,293,68,20,87,109,77,149,92,289,96}
 }
 local lamps35={78,107,242}
@@ -615,10 +626,10 @@ local amber35=rgb(0xffb663)
 local beacon35=rgb(0xff8bbb)
 
 -- Anchor the pinpricks to the original sky, cities and sunlit snow.
-local orbitSky={175,45,24,88,129,79,288,31,39,108,151,60,70,112,202,51,30,130}
-local cities={210,137,122,171,310,159,229,188,191,144,163,189,206,205,100,204,225,155,183,166,293,116,146,200}
-local apexSky={146,62,237,40,67,84,148,40,31,78,256,52,76,69,297,68,100,72,220,45,266,77}
-local ridge={201,55,171,105,197,72,144,121,180,77,201,90,175,83}
+local orbitSky={20,41,81,37,100,67,45,68,74,83,150,81,311,44,204,51,276,74}
+local cities={36,190,101,194,156,174,162,167,191,163,189,152,203,150,253,194,289,154,315,165,93,219,122,216,140,195}
+local apexSky={45,66,111,41,156,66,38,43,257,36,220,30,178,49,151,54,289,58}
+local ridge={225,43,201,62,194,83,167,84,141,101,153,116,212,57}
 local cold,blush,ice=rgb(0xc5f1ff),rgb(0xffeddc),rgb(0xe2dcff)
 local leaf,cream=rgb(0xd7fa6a),rgb(0xfffbc2)
 local wing=rgb(0x15162a)
@@ -656,11 +667,176 @@ local function woodland(t,a,b)
   end
 end
 
+-- Shared A8 brushes, with effects anchored to the native 320x240 illustrations.
+-- Times are in 10 ms ticks. All animation is absolute, even if frames are skipped.
+local coastStars={153,35,205,48,260,36,241,52,283,41,300,63}
+local quay={129,163,137,162,148,166,198,151,206,154,242,155,285,151,191,209,205,214}
+local mirror={145,169,131,175,154,171,191,155,196,162,243,160,243,165,283,156,294,161,298,169,293,180}
+local shades={44,78,78,95,100,112}
+local lampGold,lampRed=rgb(0xffdd8d),rgb(0xff8137)
+-- The two larger lanterns use feathered lifts that retain the paper ribs.
+local warmLight={rgb(0xff6b09),rgb(0xff8614),rgb(0xffa123),rgb(0xffb62c),rgb(0xffc73e),rgb(0xffd85c),rgb(0xffec88)}
+local silk="\25\0\25\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\2\5\7\9\9\9\7\5\2\0\0\0\0\0\0\0\0\0\0\0\0\0\0\2\4\6\8\9\10\11\10\9\8\6\4\2\0\0\0\0\0\0\0\0\0\0\2\8\15\22\28\34\38\41\41\41\38\34\28\22\15\8\2\0\0\0\0\0\0\0\2\10\19\28\37\44\51\55\58\59\58\55\51\44\37\28\19\10\2\0\0\0\0\0\1\4\9\14\19\23\27\30\32\33\34\33\32\30\27\23\19\14\9\4\1\0\0\0\0\8\19\31\44\56\66\76\83\88\92\93\92\88\83\76\66\56\44\31\19\8\0\0\0\4\15\28\42\55\68\79\89\97\103\106\107\106\103\97\89\79\68\55\42\28\15\4\0\0\4\10\16\22\29\35\40\44\48\51\52\53\52\51\48\44\40\35\29\22\16\10\4\0\3\13\28\43\58\73\87\100\110\119\125\129\130\129\125\119\110\100\87\73\58\43\28\13\3\5\17\32\48\64\80\94\106\117\126\132\136\137\136\132\126\117\106\94\80\64\48\32\17\5\3\8\15\22\30\37\43\49\53\57\60\62\62\62\60\57\53\49\43\37\30\22\15\8\3\7\20\36\52\69\84\99\112\123\131\138\142\143\142\138\131\123\112\99\84\69\52\36\20\7\6\19\35\51\68\83\98\110\121\130\136\140\142\140\136\130\121\110\98\83\68\51\35\19\6\2\7\14\21\28\35\41\47\52\55\58\60\60\60\58\55\52\47\41\35\28\21\14\7\2\3\13\28\43\58\73\87\100\110\119\125\129\130\129\125\119\110\100\87\73\58\43\28\13\3\0\9\22\36\51\65\79\91\101\109\115\119\120\119\115\109\101\91\79\65\51\36\22\9\0\0\2\7\12\18\24\30\35\39\43\45\47\47\47\45\43\39\35\30\24\18\12\7\2\0\0\0\8\19\31\44\56\66\76\83\88\92\93\92\88\83\76\66\56\44\31\19\8\0\0\0\0\2\10\20\31\42\52\60\67\72\76\77\76\72\67\60\52\42\31\20\10\2\0\0\0\0\0\1\4\8\12\16\20\22\24\26\26\26\24\22\20\16\12\8\4\1\0\0\0\0\0\0\0\2\8\15\22\28\34\38\41\41\41\38\34\28\22\15\8\2\0\0\0\0\0\0\0\0\0\0\4\9\14\18\21\23\24\23\21\18\14\9\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\1\2\3\4\4\4\3\2\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
+local silkSmall="\13\0\13\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\4\14\21\24\21\14\4\0\0\0\0\0\4\12\20\24\26\24\20\12\4\0\0\0\8\31\56\76\88\93\88\76\56\31\8\0\0\22\51\79\101\115\120\115\101\79\51\22\0\2\14\28\41\52\58\60\58\52\41\28\14\2\7\36\69\99\123\138\143\138\123\99\69\36\7\5\32\64\94\117\132\137\132\117\94\64\32\5\0\10\22\35\44\51\53\51\44\35\22\10\0\0\8\31\56\76\88\93\88\76\56\31\8\0\0\0\10\28\44\55\59\55\44\28\10\0\0\0\0\0\2\6\9\11\9\6\2\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
+local function lantern(t,a,b)
+  mask(silk,32,66,warmLight[(4.5+2.50*sin(a*2)+.69*sin(b*3))//1])
+  mask(silkSmall,72,89,warmLight[(4.5+2.59*sin(a+1)+.63*sin(b*2))//1])
+  shimmer(coastStars,t,b,cold,1.62)
+  shimmer(quay,t,a,lampGold,2.40)
+  -- The glow sits inside the ribbed paper. Start each lamp at a different phase.
+  for i=1,#shades,2 do
+    local level=(3.35+2.14*sin(a*2+i)+.87*sin(b*2-i*.8))//1
+    if level>0 then
+      local x,y=shades[i],shades[i+1]
+      mask(caustic35[level],x-7,y-1,lampGold)
+      mask(sparkle35[level],x-2,y-2,cream)
+      if i==1 then
+        mask(caustic35[level],x-7,y-5,lampRed)
+        mask(caustic35[level],x-7,y+3,lampRed)
+      end
+    end
+  end
+  for i=1,#mirror,2 do
+    local f=3*a+i*2.1
+    local level=(2.72+1.74*sin(f)+1.36*sin(b*2+i))//1
+    if level>0 then
+      mask(caustic35[level],mirror[i]-7+round(2*sin(f+.7)),mirror[i+1]-1,lampGold)
+    end
+  end
+  -- Reflections on the lower quay.
+  mask(caustic35[(2.6+1.5*sin(a*2))//1],190,214,lampGold)
+  mask(caustic35[(2.6+1.5*sin(a*2+2))//1],209,212,lampRed)
+end
+
+-- Five orientations of a turning petal, including the almost edge-on pass.
+local petals={
+  "\4\0\3\0\0\0\86\22\0\172\248\87\70\214\72\0",
+  "\4\0\3\0\0\0\0\0\25\200\242\120\0\50\16\0",
+  "\4\0\3\0\84\165\0\0\0\247\206\0\0\31\182\18",
+  "\4\0\3\0\0\64\0\0\0\208\0\0\0\100\0\0",
+  "\4\0\3\0\0\46\177\0\0\171\218\0\0\117\0\0"
+}
+local spray={14,57,89,120,165,95,59,40,103,137,182,61,79,23}
+local pink,whitePink=rgb(0xff8dbd),rgb(0xffe5f2)
+local function sakura(t,a,b)
+  -- Each petal detaches inside the canopy, then drifts downwind over the lake.
+  for i=1,#spray do
+    local period=802+(i*181)%533
+    local u=((t+331*i)%period)/period
+    local theta=u*13.5+i*2.31
+    local x=spray[i]+round(76*u+10*sin(theta)+4*sin(b+i))
+    local y=round(43+156*u+6*sin(theta*1.5)+4*sin(a+i))
+    local face=(t//(11+i%7)+i)%5+1
+    if u<.08 or u>.94 then face=4 end
+    mask(petals[face],x-2,y-1,i%3==0 and pink or whitePink)
+  end
+  for i=1,8 do
+    local f=a*2+i*2.65
+    mask(caustic35[(3.50+1.45*sin(f)+.9*sin(b-i))//1],
+          241+round(sin(f+.8)*9),177+i*3,cold)
+  end
+end
+
+local station={38,153,55,152,74,144,88,145,91,164}
+local desertSky={36,47,128,56,202,34,270,50,80,69,185,72}
+local headlight,tail=rgb(0xffebac),rgb(0xff6036)
+-- Two sparks approaching the distant curve from the foreground, then fading
+-- into the mesa. The perspective compression is strongest at the far end.
+local function highway(t,a,b)
+  shimmer(station,t,b,headlight,2.18)
+  shimmer(desertSky,t,b,blush,1.12)
+  local u=(t+225)%1590
+  if u<935 then
+    local k=u/935
+    local v=(1-k)^3
+    local y=154+round(54*v)
+    local x=round(222+81*(1-k)-83*v)
+    local spread=1+round(v*5)
+    local level=math.min(6,1+u//10,1+(935-u)//15,3+round(v*9))
+    mask(sparkle35[level],x-spread-2,y-2,tail)
+    mask(sparkle35[level],x+spread-2,y-2,tail)
+    if v>.18 and level>2 then mask(caustic35[level-2],x-7,y+1,tail) end
+  end
+  local n=(3.4+1.87*sin(a*2)+1.2*sin(b))//1
+  if n>0 then
+    mask(sparkle35[n],208,150,headlight)
+    mask(sparkle35[n],211,150,headlight)
+  end
+end
+
+-- Standby only. These native-coordinate A8 accents share the existing brushes.
+local voyage
+do
+  local foam=rgb(0xeaffff)
+  local sky={32,52,77,36,63,69,110,37,203,37,269,35,302,86,287,124}
+  local rings={36,114,61,106,84,102,121,92,183,76,204,69,251,57,277,52}
+  local firs={14,99,22,176,60,156,97,65,107,89,169,191,192,202,213,105,249,40,278,155,302,127}
+  local flake="\5\0\5\0\2\22\42\22\2\22\126\184\126\22\42\184\255\184\42\22\126\184\126\22\2\22\42\22\2"
+  local windows={36,114,36,152,280,158,300,127,230,199}
+  local plum=rgb(0x722c4d)
+  local balloon="\7\0\10\0\0\17\119\156\119\17\0\14\152\203\209\200\130\12\104\218\220\213\199\145\66\146\223\228\209\190\119\84\112\210\222\219\209\169\64\22\163\217\200\166\110\12\0\22\162\202\138\14\0\0\0\36\134\32\0\0\0\0\0\45\0\0\0\0\0\34\184\37\0\0"
+  function voyage(id,t,a,b)
+    if id==11 then
+      shimmer(sky,t,b,cold,2.28)
+      shimmer(rings,t,a,ice,2.12)
+      local pulse=t%270
+      if pulse<32 then mask(sparkle35[6-abs(16-pulse)//3],219,64,ice) end
+      for i=1,6 do
+        local f=a*2+i*2.82
+        mask(caustic35[(4.0+1.94*sin(f)+.99*sin(b-i))//1],162+round(8*sin(f+.6)),177+4*i,blush)
+      end
+      -- Shooting star to the left of the planet. Leave the painted rings clear.
+      local u=t%1370-188
+      if u>=0 and u<110 then
+        local dx=(u*93)//109
+        local tail=iceArc35[1+min(5,u//4,(109-u)//5)]
+        mask(tail[2],119-dx,43+(dx*11)//26-tail[1],cold)
+      end
+    elseif id==12 then
+      shimmer(firs,t,b,foam,2.4)
+      -- A narrow sweep of reflected sunlight crosses the gondola windows.
+      local pass=(t+42)%482
+      if pass<63 then
+        local x=94+pass//4
+        if x~=97 and x~=106 then mask(sparkle35[6-abs(pass-31)//6],x-2,89+pass//22,cream) end
+      end
+      -- Vary depth, speed and drift. Fade at both ends before recycling a flake.
+      for i=1,17 do
+        local period=1190-313*(i%3)+(i*67)%196
+        local u=(t%period+431*i)%period/period
+        local v=sin(12*u+i*2.13)
+        local n=min(6,1+floor(56*u),floor(56*(1-u)),4+i%3+floor(v))
+        if n>0 then
+          local x=17+(i*151)%257+round(24*u+8*v+5*sin(b+i))
+          mask(n>=5 and i%3==2 and flake or sparkle35[n],x-2,28+round(178*u),foam)
+        end
+      end
+    elseif id==13 then
+      -- Warm the fabric from inside the lower envelope, with a quicker pilot flame.
+      local heat=4.35+2.52*sin(a*2)+.69*sin(b*3)
+      mask(silk,84,76,warmLight[heat//1])
+      mask(silkSmall,90,89,warmLight[(4.4+2.38*sin(a*2+.42)+.76*sin(b*6))//1])
+      mask(sparkle35[(4.3+1.4*sin(b*8)+.83*sin(a*13))//1],94,100,cream)
+      shimmer(windows,t,b,lampGold,2.42)
+      local f=t%2971*(6.283185/2971)
+      local x,y=141+round(22*sin(f)),72+round(9*sin(f*2+1.2)+2*sin(a))
+      mask(balloon,x,y,plum)
+      mask(sparkle35[(3.2+1.8*sin(a+1.7))//1],x+3,y+1,lampRed)
+      mask(caustic35[(3.5+2.45*sin(b))//1],216,125,cream)
+    end
+  end
+end
+
+
 local function breathe(d,C)
   if not d.motion then return end
   local t,id=d.phase,d.theme
   local sin,mask=math.sin,lcd.drawBitmapPattern
   local a,b=(t%643)*.009771671,(t%379)*.016578325
+  if id>=11 then return voyage(id,t,a,b) end
+  if id==7 then return lantern(t,a,b)
+  elseif id==8 then return sakura(t,a,b)
+  elseif id==9 then return highway(t,a,b) end
   if id==0 then
     shimmer(orbitSky,t,b,cold,2.2)
     shimmer(cities,t,a,amber35,1.95)
@@ -668,14 +844,14 @@ local function breathe(d,C)
     local u=(t%1460+540)%1460
     if u<835 then
       local k=u/835
-      local x,y=28+(205*k)//1,132-(116*k-26*k*k)//1
+      local x,y=17+(210*k)//1,116-(109*k-26*k*k)//1
       local f=sin(k*3.141593)
       local n=(f*(2.7+3.8*f^8))//1
       if n>0 then mask(sparkle35[n],x-2,y-2,cold) end
       if n>=5 then mask(caustic35[n-3],x-7,y-1,cold) end
     end
     local n=(2.74+1.98*sin(a)+1.2*sin(b))//1
-    if n>0 then mask(caustic35[n],195,71,cold) end
+    if n>0 then mask(caustic35[n],257,108,cold) end
     return
   elseif id==5 then
     shimmer(apexSky,t,b,ice,2.23)
@@ -695,6 +871,7 @@ local function breathe(d,C)
     return
   end
   local p=waters35[id]
+  if not p then return end
   local center,water=p[1],p[2]
   -- Stagger crest positions and intensities along the specular column.
   -- Different periods avoid synchronising the near and distant waves.
@@ -735,10 +912,10 @@ local function breathe(d,C)
     -- Eclipse: upper-right bead and the lamp on the left headland.
     local i=(3.6+2.1*sin(a)+1.0*sin(b*2))//1
     if i>=1 then
-      mask(caustic35[i],203,85,p[5])
+      mask(caustic35[i],178,48,p[5])
     end
     local n=(3+2.48*sin(b-1.3))//1
-    if n>0 then mask(sparkle35[n],85,126,amber35) end
+    if n>0 then mask(sparkle35[n],45,127,p[5]) end
   elseif id==3 then
     -- A small flock glides over the bay. Wing phases have independent periods.
     for i=1,3 do
@@ -822,4 +999,4 @@ local function paint(w,d,C,event,touch,canRest,action)
   if n.summary then report(n,d,C) return true end
   return false
 end
-return {init=init,poll=poll,paint=paint,breathe=breathe,timer=timer}
+return {init=init,poll=poll,paint=paint,breathe=breathe,timer=timer,lastArt=13}
