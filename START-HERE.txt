@@ -1,43 +1,36 @@
-Solis 3.7.0 HF5 + AfterGlow 1.02 Community
-HelloRadioSky V12 Max  /  EdgeTX  /  320 x 240
+Solis 4.1.3 Alpha + AfterGlow 1.02 Community  |  HelloRadioSky V12 Max
 
 Open Solis-AfterGlow-Quickstart.pdf for the illustrated guide.
-Read SOLIS.md for telemetry and AfterGlow/README.md for the race course.
-Open README.md for a side-by-side tour of the two widgets.
+See SOLIS.md and AfterGlow/README.md for setup and controls.
 
-1. Back up the SD card and power down your aircraft. Extract the ZIP.
-2. Open COPY. Merge WIDGETS/Solis3 and WIDGETS/GlowFly into the matching
-   folders on the card. Copy SOUNDS/SOLIS for the dashboard cues.
-   If your file manager offers only Replace, open each product folder
-   and copy its contents into the matching destination. Do not replace
-   the entire WIDGETS or SOUNDS directory. Keep all existing user data.
-3. Copy individual THEMES folders as desired. All themes share the same
-   Solis Signature startup and shutdown pair. To install it, back up the
-   two originals in /IMAGES/ and copy only splash.png and shutdown.png
-   from COPY/IMAGES into that folder. Keep all other files in place.
-4. Eject safely, reboot and select one full-screen widget per model.
-   Flight model    Solis3   Keep your current radio setup.
-   SIM             Solis3   Disable internal and external RF, no link.
-   ARCADE          GlowFly  Disable internal and external RF, no link.
-   In Solis3, set Default Theme in Widget Settings on each model.
-   Keys 4 and 5 change the current theme until you reload the model.
-5. In ARCADE assign Arm and Reset. A new Community installation has no
-   switch assignments. Begin with Arm off, sticks centered and throttle
-   fully down. Check the model name before returning to a real aircraft.
+1. Disconnect the aircraft battery. Back up your SD card and models.
+2. Extract the ZIP and open COPY. Move any old WIDGETS/Solis3 folder
+   to the backup. Copy the new Solis3 folder with Art and Sky intact to
+   /WIDGETS/. Copy SOUNDS/SOLIS to /SOUNDS/. For AfterGlow, copy the
+   GlowFly folder to /WIDGETS/. Keep your other widgets and sounds.
+3. Optional extras include six EdgeTX menu themes and two shared power
+   images. Back up splash.png and shutdown.png before copying the new
+   pair to /IMAGES/. Eject the card safely and restart.
+4. Use one full-screen widget per model. Check flight telemetry on the
+   bench. Keep both RF modules off and verify no link on SIM and ARCADE.
+   Flight model    Solis3   1 Home, 2 GPS, 3 Flight, 6 Help
+   SIM             Solis3   PC joystick monitor
+   ARCADE          GlowFly  Assign Arm and Reset before your first lap.
+5. Choose Widget Settings > Theme on each Solis3 model. Keys 4 and 5
+   no longer switch themes. Daybreak is 01. Orbit is 04.
 
 繁體中文
-先看 Solis-AfterGlow-Quickstart.pdf。詳細說明在 SOLIS.zh-TW.md 和
-AfterGlow/zh-TW.md。兩套 Widget 可以分開使用。
+請先看 Solis-AfterGlow-Quickstart.pdf，詳見 SOLIS.zh-TW.md 和
+AfterGlow/zh-TW.md。兩套 Widget 可獨立使用。
 
-先備份 SD 卡，讓飛機斷電。解壓縮後打開 COPY，將 Solis3 和 GlowFly
-合併至 SD 卡的 WIDGETS，將 SOLIS 音效資料夾合併至 SOUNDS。若只看到
-「取代」，請打開各產品資料夾，僅覆蓋同名檔案。不要取代整個 WIDGETS、
-SOUNDS 或 SCRIPTS。THEMES 可選裝。六套主題共用 Solis Signature
-開關機圖。先備份 SD 卡 /IMAGES/ 內的原圖，再將 COPY/IMAGES 中的
-splash.png、shutdown.png 複製至該資料夾，僅覆蓋兩張同名圖。
+飛機斷電並備份 SD 卡與模型。解壓縮後打開 COPY，先將舊 Solis3 移到
+備份，再把包含 Art 與 Sky 的整個 Solis3 複製到 /WIDGETS/，將 SOLIS
+音效資料夾複製到 /SOUNDS/。AfterGlow 只需將 GlowFly 複製到 /WIDGETS/。
+保留其他 Widget 與系統音效。六套 EdgeTX 選單主題和共用開關機圖可以選裝，
+請先備份 /IMAGES/ 裡原本的 splash.png 和 shutdown.png。
 
-在每個模型的 Solis3 Widget Settings 設定 Default Theme。4、5 鍵只暫時切換。
-安全退出、重開機。實飛模型使用 Solis3。電腦搖桿頁使用 SIM 模型搭配
-Solis3，機上模擬器使用 ARCADE 模型搭配 GlowFly。後兩者都要關閉內外
-射頻並確認沒有接收機連線。公開版第一次使用請自行指定 Arm 和 Reset。
-先解除 Arm、右桿回中、油門到底，再依提示起飛。切回實飛前請確認模型。
+安全退出後重開機。每個模型設定一個全螢幕 Widget。實飛用 Solis3，先在
+地面檢查遙測。電腦搖桿頁用 SIM 模型搭配 Solis3，機上模擬器用 ARCADE
+模型搭配 GlowFly。兩者都要關閉內外射頻並確認沒有接收機連線。ARCADE
+請先設定 Arm 與 Reset。各 Solis3 模型請到 Widget Settings > Theme
+選擇主題，4、5 鍵已取消切換。01 為 Daybreak，04 為 Orbit。

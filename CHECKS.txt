@@ -1,44 +1,35 @@
-Solis 3.7.0 HF5 + AfterGlow 1.02 Community  |  HelloRadioSky V12 Max
+Solis 4.1.3 Alpha + AfterGlow 1.02 Community  |  HelloRadioSky V12 Max
 
-Desktop validation
-------------------
-Solis was executed under Lua 5.3 with simulated EdgeTX APIs, telemetry and
-a 320 x 240 RGB565 display. The test suite checks asset selection, screen
-coverage, orientation, live data, offline recall, model transitions and RGB.
-31 navigation cases, 150 appearance cases and 4,710 seven-slot LED frames
-passed. The six themes are Orbit, Aurora, Eclipse, Daybreak, Apex and Canopy.
+Desktop tests
+-------------
+Run the commands for the widget you installed from the extracted package
+or the repository root. Use Lua 5.3 or 5.4.
 
-The default theme test loads distinct flight and SIM settings. It checks
-SW4 and SW5, model reload and in-place option changes. The independent
-theme tests also check that neither RGB888 nor RGB565 system colors are
-read. The option tests cover tip duration and shortcut slot compatibility.
+  lua tests/solis/run.lua COPY
+  (cd COPY && lua ../AfterGlow/TESTS/run.lua)
 
-The SIM sky test exercises a complete 22 s flight of the Daybreak flock,
-both pan limits and the full 4.77 s Aurora cycle. It checks the background
-pixels, movement and disappearance of the shooting star, the absence of
-overlays on the Eclipse sky, and the Still option. The shooting star is
-active for 106 ticks and absent for 371 ticks per cycle. Ticks are 10 ms.
-The two corrected backgrounds are c1.png and c3.png.
+Alternatively, run the Solis suite with the Python launcher and local Lua.
 
-AfterGlow 1.02 Community passed 19 tests in Lua 5.3 and in Lua 5.4. The
-scripted Sport lap reached 25 Meridian checkpoints in 1:30.24. Tests cover
-the unassigned Community defaults, conflicting assignments, radio and
-model checks, manual reset, throttle, audio, lighting and crash recovery.
-All nine switch fields start unassigned on a new Community widget.
+  python3 tests/solis/run.py COPY
 
-Reproduce from the relevant package or from the repository root
----------------------------------------------------------------
-Solis requires Python 3.10+, NumPy, Pillow and Lupa with Lua 5.3.
-  python -B tests/solis/run.py COPY --no-images
-  python -B tests/solis/sky.py COPY
+Solis exercised 25,678 refreshes and passed 68,751 checks per run. The
+tests use simulated EdgeTX calls. They check 12 themes, 25 bank images
+per scene, foreground selection, roll, repeated menu changes, load
+errors, model and RF guards, alerts, GPS and battery behavior. They
+check image headers and drawing calls. Compare actual artwork with the
+gallery in SOLIS.md. As a regression check, the same tests caught the
+incorrect Aurora foreground in 4.1.2.
 
-AfterGlow requires desktop Lua 5.3 or Lua 5.4.
-  cd COPY
-  lua ../AfterGlow/TESTS/run.lua
+Additional development runs with simulated telemetry covered 23,968
+flight frames and 56,438 checks. A 32-bit Lua 5.3 test measured a peak
+of 15,025 instructions across 55,176 callbacks with a 20,000-instruction
+test budget. Firmware timing and memory availability can differ.
 
-Scope
------
-The screenshots use simulated input. The AfterGlow LCD fixture approximates
-the radio font. A desktop pass cannot establish physical switch assignments,
-LED order, firmware-specific timing, audio latency or airworthiness. Check
-the installation on the bench. Keep both RF modules OFF on SIM and ARCADE.
+AfterGlow passed 19 test scripts covering switch assignments, radio and
+model checks, race progress, recovery, physics, sound and lighting.
+
+Hardware
+--------
+Previews use simulated inputs. V12 Max validation of this Alpha is
+pending. Check the radio display, controls, telemetry, audio and LEDs on
+the bench before use. Keep both RF modules off on SIM and ARCADE.
