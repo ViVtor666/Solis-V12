@@ -89,3 +89,5 @@ Fly Sport or Whoop from five practice pads and race through 25 checkpoints. **1.
 Screenshots use simulated inputs. This Alpha has been tested on desktop Lua. V12 Max hardware testing is still pending.
 
 Solis was developed with Astra 6.3 and builds on [V12FlightTest 1.1 by Lucas Weakley](COPY/WIDGETS/Solis3/LICENSE.txt). [MIT license](LICENSE) · [Font licenses](Licenses)
+
+☕ If you enjoy Solis or AfterGlow, you can [buy me a coffee](https://buymeacoffee.com/vvic1327o) to support development.
