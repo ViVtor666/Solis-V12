@@ -1,0 +1,77 @@
+name: Publish Solis 4.1.3 Alpha
+on:
+  push:
+    branches: ['release/v4.1.3-alpha']
+permissions: {}
+concurrency: solis-v413-alpha
+jobs:
+  publish:
+    if: github.repository == 'ViVtor666/Solis-V12' && github.event.created
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      SOURCE: '2cdd0591b904a76a3c6c82aee12978f7eab5ed53'
+      TAG: 'v4.1.3-alpha'
+    steps:
+      - name: Build the tested revision and verify all archived files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch --no-tags --depth 1 https://github.com/ViVtor666/Solis-V12.git "$SOURCE"
+          git checkout --detach "$SOURCE"
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 release.py
+          (cd dist && sha256sum --check SHA256SUMS)
+          python3 - <<'PY'
+          from hashlib import sha256
+          from zipfile import ZipFile
+          expected = {
+              'dist/Solis-V12-v4.1.3-Alpha.zip': 'bed1c279a362c450b9883432fcf034d1c78ea1d86c56f9051c777f62e1cd3b39',
+              'dist/Solis-AfterGlow-V12-4.1.3-Alpha-1.02.zip': '3965a648611d966ed5e57a647813254616e8f3d60db5a4af94e3e5778f667438',
+              'dist/AfterGlow-Simulator-V12-v1.02-Community-Guide-4.1.3-Alpha.zip': 'e06eb8f152a98f4fac0ffe7f99fb235ad013e232ce1578e1b4a71691e641a773',
+          }
+          for path, digest in expected.items():
+              with ZipFile(path) as archive:
+                  files = sorted(archive.namelist())
+                  listing = ''.join(f'{sha256(archive.read(n)).hexdigest()}  {n}\n' for n in files)
+                  if sha256(listing.encode()).hexdigest() != digest:
+                      raise SystemExit('Unexpected archive content in ' + path)
+                  print(path, len(files), 'verified files')
+          PY
+      - name: Publish the prerelease with three ZIPs and checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          **HelloRadioSky V12 Max · EdgeTX 2.12 · 320 × 240**
+
+          [Full kit · 完整套件](https://github.com/ViVtor666/Solis-V12/releases/download/v4.1.3-alpha/Solis-AfterGlow-V12-4.1.3-Alpha-1.02.zip) · [Solis only · 儀表與 SIM](https://github.com/ViVtor666/Solis-V12/releases/download/v4.1.3-alpha/Solis-V12-v4.1.3-Alpha.zip) · [AfterGlow only · 機上模擬器](https://github.com/ViVtor666/Solis-V12/releases/download/v4.1.3-alpha/AfterGlow-Simulator-V12-v1.02-Community-Guide-4.1.3-Alpha.zip)
+
+          | Flight dashboard | SIM stick monitor | On-radio simulator |
+          | :---: | :---: | :---: |
+          | ![Daybreak](https://raw.githubusercontent.com/ViVtor666/Solis-V12/2cdd0591b904a76a3c6c82aee12978f7eab5ed53/Preview/v413/flight-01.png) | ![Sakura](https://raw.githubusercontent.com/ViVtor666/Solis-V12/2cdd0591b904a76a3c6c82aee12978f7eab5ed53/Preview/v413/sakura.gif) | ![AfterGlow](https://raw.githubusercontent.com/ViVtor666/Solis-V12/2cdd0591b904a76a3c6c82aee12978f7eab5ed53/Preview/v37/arcade.png) |
+
+          ### What's new
+
+          - 12 themes across standby, flight and SIM. Daybreak is the default. Choose **Widget Settings → Theme** on each model. Keys 4 and 5 no longer switch themes.
+          - A full instrument layout in flight and a SIM view that banks, pans and changes speed with stick input.
+          - Improved scene loading and corrected the Aurora foreground. AfterGlow stays at **1.02 Community**.
+
+          ### Install · 安裝
+
+          Back up the SD card and disconnect the aircraft battery. Extract one package above and open `COPY`. Move the previous `WIDGETS/Solis3` to your backup before installing the complete new folder, including `Art` and `Sky`. Keep both RF modules off on the separate SIM and ARCADE models.
+
+          請選上方其中一個套件。備份 SD 卡並讓飛機斷電，升級時先移走舊版 Solis3，再從 `COPY` 複製完整資料夾。請在各模型的 **Widget Settings → Theme** 選主題。SIM 和 ARCADE 都要關閉內外射頻。
+
+          **Alpha** · Desktop tests passed. Please verify on your radio before flying. [Illustrated guide · 中英圖解](https://github.com/ViVtor666/Solis-V12/blob/2cdd0591b904a76a3c6c82aee12978f7eab5ed53/Solis-AfterGlow-Quickstart.pdf) · [Report a problem](https://github.com/ViVtor666/Solis-V12/issues/new)
+
+          Solis was developed with Astra 6.3.
+          NOTES
+          gh release create "$TAG" --repo "ViVtor666/Solis-V12" --target "$SOURCE" \
+            --prerelease --latest=false --title "Solis 4.1.3 Alpha + AfterGlow 1.02 Community" \
+            --notes-file "$RUNNER_TEMP/notes.md" dist/*.zip dist/SHA256SUMS
