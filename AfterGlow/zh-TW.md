@@ -6,7 +6,7 @@
 
 選 **ARCADE**，開啟 **GlowFly**，就能直接在遙控器上飛。遊戲內建 Sport 五吋機與 Whoop 涵道機，能從五個起點練習，或挑戰 Meridian 的 25 個檢查點。撞上門框後可以原地救機，繼續完成這一圈。
 
-AfterGlow 可以獨立安裝。若要在電腦模擬器飛行時查看搖桿輸入，請改用 **SIM** 模型與 **Solis3** Widget。SIM 的主題快捷鍵和 ARCADE 的自訂操作分開設定。
+AfterGlow 可以獨立安裝。若要在電腦模擬器飛行時查看搖桿輸入，請改用 **SIM** 模型與 **Solis3** Widget。請在 SIM 模型的 **Widget Settings → Theme** 選擇 Solis 主題。
 
 | 傾轉對準 Twin A | 碰撞後繼續飛行 | 進入下一圈 |
 | :---: | :---: | :---: |

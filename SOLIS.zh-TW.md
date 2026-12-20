@@ -1,30 +1,30 @@
-# Solis 3.7.0 HF5 · V12 Max 使用手冊
+# Solis 4.1.3 Alpha · V12 Max 使用手冊
 
-[下載專區](README.md#downloads) · [English](SOLIS.md) · [安裝](#安裝) · [六顆快捷鍵](#六顆快捷鍵) · [飛行儀表板](#飛行儀表板) · [GPS 導航](#gps-導航) · [飛行摘要](#飛行摘要) · [電腦模擬器](#電腦模擬器)
+[下載專區](README.md#downloads) · [English](SOLIS.md) · [安裝](#安裝) · [六顆快捷鍵](#六顆快捷鍵) · [主題](#主題) · [飛行儀表板](#飛行儀表板) · [GPS 導航](#gps-導航) · [飛行摘要](#飛行摘要) · [電腦模擬器](#電腦模擬器)
 
-**HelloRadioSky V12 Max · EdgeTX · 320 × 240**  
-在飛行模型的主畫面加入 Solis3。開機時先看到全螢幕風景，收到飛機遙測後自動切到儀表板。落地解除 ARM、拔掉飛機電池後，只要遙控器仍開著、模型沒換，就能按 **2** 回看航跡，按 **3** 查看這趟飛行的數據。
+**HelloRadioSky V12 Max · EdgeTX 2.12 · 320 × 240**  
+Solis3 收到遙測後，會從待機風景自動切到飛行儀表板。降落後按 **2** 回看航跡，按 **3** 查看飛行摘要。
 
 | 等待連線 | 飛行中 | 解除 ARM 後 |
 | :---: | :---: | :---: |
-| ![全螢幕待機圖，頂端顯示模型、時間和遙控器電量](Preview/v37/standby.png) | ![飛行儀表板，顯示電壓、水平儀和鏈路資訊](Preview/v37/flight.png) | ![飛行摘要，顯示時間和各項極值](Preview/v37/summary.png) |
+| ![全螢幕待機圖，頂端顯示模型、時間和遙控器電量](Preview/v413/standby.png) | ![飛行儀表板，顯示電壓、水平儀和鏈路資訊](Preview/v413/flight-01.png) | ![飛行摘要，顯示時間和各項極值](Preview/v413/summary.png) |
 
-本手冊的畫面由實際 Widget 程式搭配模擬遙測繪製。Solis 以 Betaflight 飛行模式與 ExpressLRS 3.x 遙測為設計基礎。不同韌體與硬體的感測器名稱、螢幕顯色、聲音延遲和按鍵燈效可能有差異。請保留遙控器與飛控原有的警報。遙測可能延遲或中斷，飛行時請勿只依賴這個畫面。
+預覽畫面使用模擬桿量與遙測資料。Solis 適用於 Betaflight 與 ExpressLRS 3.x。遙測可能延遲或中斷，請保留遙控器與飛控原有的警報，飛行時勿只依賴此畫面。
 
 ## 安裝
 
 1. 拔掉飛機電池，先把 SD 卡備份到電腦，尤其是自訂音效、主題和開關機圖。遙控器選 **USB Storage (SD)**，使用資料磁碟。請勿把檔案放進韌體磁碟。
-2. 解壓縮完整套件或 Solis 單獨版。在電腦上打開 `COPY`，依下表將需要的內容放入 SD 卡對應位置。**資料夾選「合併」，檔案只覆蓋已備份的同名檔。** 如果 Finder 只提供取代整個資料夾的選項，請先打開兩邊的同名資料夾，再複製裡面的檔案。
-3. 確認 SD 卡上有 `/WIDGETS/Solis3/main.lua`，且同一層有 `nav.lua`、`rgb.lua` 和整套 PNG 圖檔。SD 卡上不需要多一層 `COPY`。安全退出磁碟，拔線後重新開機。
+2. 解壓縮[完整套件或 Solis 單獨版](README.md#installation)。升級時，先將舊的 `Solis3` 資料夾移到電腦備份，再把整個 `COPY/WIDGETS/Solis3` 複製到 SD 卡的 `/WIDGETS/`。其餘資料夾依下表合併，保留其他 Widget、系統語音和自訂檔案。
+3. 確認 `/WIDGETS/Solis3/` 裡有 `main.lua`、`sim.lua`、`nav.lua`、`rgb.lua`、同層的 PNG 圖檔，以及完整的 `Art/` 和 `Sky/` 兩個資料夾。SD 卡上不需要多一層 `COPY`。安全退出後重開機。
 4. 選擇飛行模型，進入 **UI Setup → Screen 1**。版面選全螢幕單一格，隱藏 Top bar、Flight mode、Sliders 和 Trims，再選 **Setup widgets → Solis3**。每個模型放一個即可。若可用區域不足 320 × 240，請開啟 Widget 全螢幕模式。
 5. 將 `Cells` 設為實際電池串數。拆槳後接上飛機電源，進入 **MDL → Telemetry → Discover new**，確認感測器出現後停止搜尋。先在地面核對電壓、姿態與飛行模式。
 
 | COPY 內的內容 | SD 卡目的地與用途 |
 | --- | --- |
-| `WIDGETS/Solis3/` | 完整複製到 `/WIDGETS/Solis3/`。包含儀表板、導航、RGB 控制和美術素材。 |
+| `WIDGETS/Solis3/` | 完整複製到 `/WIDGETS/Solis3/`。包含儀表板、SIM、導航、RGB 控制和美術素材。 |
 | `SOUNDS/SOLIS/` | 複製到 `/SOUNDS/SOLIS/`。內有 15 個專用音檔，可保留原系統語音包。 |
 | `THEMES/` | 選用。將各個 S35、S36 主題資料夾加入 `/THEMES/`，讓 EdgeTX 選單和背景使用相同配色。 |
-| `IMAGES/` | Solis Signature。六個主題共用同一組開關機圖。實際顯示取決於韌體。 |
+| `IMAGES/` | 選用。韌體支援時，可將 Solis Signature 共用的兩張開關機圖放入 `/IMAGES/`。 |
 
 ### Solis Signature
 
@@ -32,49 +32,58 @@
 | :---: | :---: |
 | ![金色山峰與晨光](COPY/IMAGES/splash.png) | ![山谷餘暉上的 EdgeTX 倒數](Preview/v37/signature-countdown.png) |
 
-開關機畫面固定一套，與 Widget 和選單主題分開。按 **4 / 5** 依然可以切換 Widget 主題。電源圖示、倒數環及關機最後一幕由 EdgeTX 繪製。
+12 套 Widget 主題共用這組開關機圖。電源圖示、倒數環及關機最後一幕由 EdgeTX 繪製。
 
 只更新圖片時，先將 SD 卡 `/IMAGES/` 裡的 `splash.png`、`shutdown.png` 備份到電腦。把 Signature 小更新包或完整套件 `COPY/IMAGES` 裡的兩張 PNG 複製到原本的 `/IMAGES/`，只覆蓋同名檔案。安全退出後重開機。想還原時再複製回原圖即可。
 
 ### 舊版升級與還原
 
 - **從 Solis 2.x 升級** — 保留舊 `/WIDGETS/Solis/` 的備份。逐一在模型上選用新的 `Solis3`，重新核對設定。啟用內建 RGB 前，請先檢查 Special Functions 和 Global Functions，停用舊版 `solis` 或 `locate` 燈效，避免多個程式同時寫入。
-- **從 Solis 3.x 升級** — 更新整套 `Solis3` 內容。可沿用原 Widget，逐一確認各模型的 `Default Theme`、`ArmCH`、`Cells` 與 `CamTilt`。早期七主題版包含 Midnight，升級後請依下表重新確認 Apex 和 Canopy 的編號。若畫面仍像舊版，可將對應的舊 `.luac` 快取移到電腦備份，保留新版 `.lua`。
+- **從 Solis 3.x 或 4.x 升級** — 沿用原本的 Widget 設定，依上方步驟更換整個 `Solis3` 資料夾。逐一確認各模型的 `Theme`、`ArmCH`、`Cells` 和 `CamTilt`。啟用快捷鍵時，可在待機畫面按 **6** 確認版本顯示 **4.1.3 ALPHA**。
 - **還原** — 將自己備份的檔案放回原位，恢復先前的頁面、主題和燈效設定。這次安裝無須更動 `MODELS`、`RADIO` 或 `SCRIPTS`，也不用刷韌體或重新對頻。請保留 ExpressLRS 工具與其他 Widget。
 
 ## 六顆快捷鍵
 
-![按鍵說明，依喇叭左右各三顆排列](Preview/v37/keys.png)
+| 待機按鍵說明 | 飛行中的精簡說明 |
+| :---: | :---: |
+| ![快捷鍵及目前的主題](Preview/v413/guide.png) | ![飛行儀表板中央的精簡按鍵說明](Preview/v413/compact.png) |
 
 面向遙控器，從左到右依序是 1 到 6。支援的 V12 韌體會讓 Solis 自動讀取已啟用的自訂按鍵。既有混控和特殊功能仍會收到這些操作，使用前請先確認沒有衝突。
 
-| 按鍵 | 飛行模型 | 名為 SIM 的模型 |
-| --- | --- | --- |
-| 1 · HOME | 已連線回儀表板，離線回全螢幕待機 | Solis 未指派 |
-| 2 · GPS | 開啟 GPS 導航或回看已記錄航跡 | Solis 未指派 |
-| 3 · FLIGHT | 查看即時數據、最近摘要或中斷前的部分紀錄 | Solis 未指派 |
-| 4 · THEME − | 上一個主題 | 上一個主題 |
-| 5 · THEME + | 下一個主題 | 下一個主題 |
-| 6 · HELP | 顯示按鍵說明，六秒後自動關閉。再按一次也能關閉。 | Solis 未指派 |
+| 按鍵 | 飛行模型 |
+| --- | --- |
+| 1 · HOME | 已連線回儀表板，離線回全螢幕待機 |
+| 2 · GPS | 開啟 GPS 導航或回看已記錄航跡 |
+| 3 · FLIGHT | 查看即時數據、最近摘要或中斷前的部分紀錄 |
+| 4 / 5 | Solis 未指派。主題請從 Widget Settings 選單切換。 |
+| 6 · HELP | 顯示按鍵說明，六秒後自動關閉。再按一次也能關閉。 |
+
+在 SIM 模式下，Solis 不會為這六顆按鍵指派快捷功能。
 
 連線或斷線時，畫面會自動回首頁一次，之後可再開啟地圖或數據。飛控回報 FAILSAFE 或啟用燈號測試時，警示優先。開啟 `NoKeys` 可停用六鍵捷徑。`KeyHint` 控制 GPS 和數據頁說明中的關閉提示。指派給 `LampTest` 的按鍵會保留給燈號測試。
 
-**其他操作方式** — 可用 `MapKey` 指派一個空閒開關來切換地圖。若與自動辨識的快捷鍵重疊，六鍵功能優先。全螢幕模式若能接收 EdgeTX 的點按或 ENTER 事件，也能用它們切換。離線首頁已有完整紀錄時，第一次點按會先開啟摘要。
+**其他操作方式** — 可將六顆按鍵以外的空閒開關指派給 `MapKey` 來切換地圖。全螢幕模式若能接收 EdgeTX 的點按或 ENTER 事件，也能用它們切換。離線首頁已有完整紀錄時，第一次點按會先開啟摘要。
 
-## 六套主題
+## 主題
 
-| Theme | 畫面 | 選用的 EdgeTX 系統主題 |
-| --- | --- | --- |
-| 1 · Orbit | 地球藍色弧光與金色城市燈火 | S36 Orbit |
-| 2 · Aurora | 湖面和山稜上方的青綠極光 | S35 Aurora |
-| 3 · Eclipse | 黑金日蝕與山崖燈塔 | S35 Eclipse |
-| 4 · Daybreak | 藍色山谷與橘色日出 | S35 Daybreak |
-| 5 · Apex | 靛色山峰上的珊瑚紅晨光 | S36 Apex |
-| 6 · Canopy | 穿過森林樹冠的陽光 | S36 Canopy |
+在每個模型的 **Widget Settings → Theme** 選擇編號，`SIM` 可獨立設定。新安裝預設為 **01 Daybreak**。主題只能從選單切換，SW4 和 SW5 已取消切換功能。從 3.7 升級若要沿用 Orbit，請選 **04**。
 
-在每個模型的 **Widget Settings → Default Theme** 設定預設主題，電腦搖桿模型 `SIM` 也能獨立設定。改完立即套用，切到別的模型再回來或重開機，都會回到儲存的主題。部分韌體會沿用舊欄位名 `Theme`。**4 / 5** 鍵只暫時切換，保留原設定。
+| 編號 | 主題 | 待機原圖 | 飛行儀表板 | 模擬器 | 選用的 EdgeTX 主題 |
+| --- | --- | --- | --- | --- | --- |
+| 01 | Daybreak | [待機](COPY/WIDGETS/Solis3/rest3.png) | [飛行](Preview/v413/flight-01.png) | [SIM](Preview/v413/sim-01.png) | S35 Daybreak |
+| 02 | Aurora | [待機](COPY/WIDGETS/Solis3/rest1.png) | [飛行](Preview/v413/flight-02.png) | [SIM](Preview/v413/sim-02.png) | S35 Aurora |
+| 03 | Eclipse | [待機](COPY/WIDGETS/Solis3/rest2.png) | [飛行](Preview/v413/flight-03.png) | [SIM](Preview/v413/sim-03.png) | S35 Eclipse |
+| 04 | Orbit | [待機](COPY/WIDGETS/Solis3/rest0.png) | [飛行](Preview/v413/flight-04.png) | [SIM](Preview/v413/sim-04.png) | S36 Orbit |
+| 05 | Apex | [待機](COPY/WIDGETS/Solis3/rest5.png) | [飛行](Preview/v413/flight-05.png) | [SIM](Preview/v413/sim-05.png) | S36 Apex |
+| 06 | Canopy | [待機](COPY/WIDGETS/Solis3/rest6.png) | [飛行](Preview/v413/flight-06.png) | [SIM](Preview/v413/sim-06.png) | S36 Canopy |
+| 07 | Lantern | [待機](COPY/WIDGETS/Solis3/rest7.png) | [飛行](Preview/v413/flight-07.png) | [SIM](Preview/v413/sim-07.png) | — |
+| 08 | Sakura | [待機](COPY/WIDGETS/Solis3/rest8.png) | [飛行](Preview/v413/flight-08.png) | [SIM](Preview/v413/sim-08.png) | — |
+| 09 | Route 66 | [待機](COPY/WIDGETS/Solis3/rest9.png) | [飛行](Preview/v413/flight-09.png) | [SIM](Preview/v413/sim-09.png) | — |
+| 10 | Cappadocia | [待機](COPY/WIDGETS/Solis3/rest13.png) | [飛行](Preview/v413/flight-10.png) | [SIM](Preview/v413/sim-10.png) | — |
+| 11 | Cassini | [待機](COPY/WIDGETS/Solis3/rest11.png) | [飛行](Preview/v413/flight-11.png) | [SIM](Preview/v413/sim-11.png) | — |
+| 12 | Powder | [待機](COPY/WIDGETS/Solis3/rest12.png) | [飛行](Preview/v413/flight-12.png) | [SIM](Preview/v413/sim-12.png) | — |
 
-EdgeTX 選單配色和 Signature 開關機畫面都與模型主題獨立。**Theme tip (s)** 只調整待機時按 4 / 5 顯示主題名稱的時間。0 沿用原來的 1.4 秒，也可選 1 至 5 秒。原有的 KeyHint 與 NoKeys 設定位置不變。
+**Theme tip (s)** 控制切換主題後，待機畫面顯示主題名稱的時間。0 代表 1.4 秒，也可選 1 至 5 秒。EdgeTX 選單配色和 Signature 開關機畫面皆獨立設定。
 
 ## 飛行儀表板
 
@@ -89,7 +98,7 @@ EdgeTX 選單配色和 Signature 開關機畫面都與模型主題獨立。**The
 
 | 儀表板警示 | 遙測中斷 |
 | :---: | :---: |
-| ![儀表板警示燈亮起](Preview/v37/warning.png) | ![離線全螢幕風景與黃色 TELEM LOST](Preview/v37/loss.png) |
+| ![儀表板警示燈亮起](Preview/v413/alert.png) | ![離線全螢幕風景與黃色 TELEM LOST](Preview/v37/loss.png) |
 
 | 畫面文字 | 判讀方式 |
 | --- | --- |
@@ -117,7 +126,7 @@ EdgeTX 選單配色和 Signature 開關機畫面都與模型主題獨立。**The
 
 | 航跡與返航方位 | 沒有 GPS 的機型 |
 | :---: | :---: |
-| ![北向上的地圖、起飛標記與航行數據](Preview/v37/gps.png) | ![NO GPS 與無資料欄位](Preview/v37/no-gps.png) |
+| ![北向上的地圖、起飛標記與航行數據](Preview/v413/gps.png) | ![NO GPS 與無資料欄位](Preview/v37/no-gps.png) |
 
 起飛前按 **2**，等到 **GPS READY**。Solis 需讀到有效的 `GPS` 座標，且 `Sats` 至少六顆。偵測到 ARM 前 1.2 秒內，需有一筆解除 ARM 時的有效定位，ARM 當下也要定位成功，才會建立 **H** 標記。這個位置供畫面計算使用，與飛控救援設定分開。
 
@@ -136,11 +145,17 @@ EdgeTX 選單配色和 Signature 開關機畫面都與模型主題獨立。**The
 
 ## 電腦模擬器
 
-![SIM 專頁的跑道、雙搖桿、油門與各軸讀值](Preview/v37/sim.png)
+| Sakura | Route 66 | Powder |
+| :---: | :---: | :---: |
+| ![Sakura 湖面上的雙搖桿顯示](Preview/v413/sim-08.png) | ![Route 66 沙漠公路](Preview/v413/sim-09.png) | ![Powder 滑雪道](Preview/v413/sim-12.png) |
 
 複製一個合適的模型，將副本命名為 `SIM`。**只在副本上**關閉 Internal RF 和 External RF，確認沒有接收機連線，並保持 `LampTest` 關閉。選用 Solis3，接電腦時選 USB Joystick (HID)。單獨插入 USB 不會觸發這個頁面。
 
-左邊顯示偏航和油門，右邊顯示橫滾與俯仰。拖尾顯示近期桿量，中央圓環顯示油門，頂端計時器記錄這次練習時間。電腦遊戲的 Rates 與死區仍會影響實際反應。六套 SIM 風景比待機頁更有像素感。HF3 讓 Daybreak 的飛鳥動起來，並移除 Aurora 原本停在空中的流星。開啟 `Still` 時兩種效果都會隱藏。要直接在遙控器上玩，請切到獨立的 **ARCADE** 模型，使用 **GlowFly**。
+左側顯示偏航和油門，右側顯示橫滾與俯仰，拖尾保留最近的桿量變化。中央顯示油門百分比與長條，頂端計時器記錄這次練習時間。
+
+橫滾會讓畫面傾斜，偏航會帶動視角左右移動，俯仰和油門則改變視角與速度。開啟 `Still` 會凍結風景，搖桿讀值仍會即時更新。畫面依遙控器輸入變化，實際飛行反應則由電腦模擬器的 Rates、死區和物理模型決定。
+
+要直接在遙控器上玩遊戲，請在獨立的 **ARCADE** 模型使用 **GlowFly**。
 
 ## 音效與 RGB
 
@@ -156,6 +171,8 @@ EdgeTX 選單配色和 Signature 開關機畫面都與模型主題獨立。**The
 | 接收機已供電，畫面仍在待機 | 確認接收機有連線，`RQly` 或 `LQ` 大於零。重新搜尋遙測，保留標準 CRSF 感測器名稱。 |
 | 沒有水平儀、電壓或模式 | 檢查 `Ptch`、`Roll`、`RxBt`、`FM`。電流與耗電量使用 `Curr`、`Capa`。 |
 | **NAV ERR** 或 **SD ART** | 補齊同版本 Solis3 資料夾內的 `nav.lua` 與所有圖檔。安全退出後重開機。 |
+| **SIM LOAD ERROR** | `CHECK SKY` 請檢查 `Sky/`，`CHECK ART` 請檢查 `Art/` 與同層 PNG，`CHECK SIM.LUA` 請檢查 `sim.lua`。重新複製同版本的完整 `Solis3` 資料夾，再安全退出並重開機。 |
+| SIM 風景不動 | 確認已關閉 `Still`。若搖桿有反應但背景仍卡住，請核對 `Sky/` 與 `sim.lua` 是否為同一版本。 |
 | 按鍵無反應或燈色互相覆蓋 | 檢查 SW1–SW6、`NoKeys`、`NoLED`、燈號測試指派和重複的 RGB 特殊功能。 |
 | **NO FLIGHT** | 這次 Widget 工作階段還沒收到能開始記錄的 ARM 回報。請確認 FM 遙測。 |
 

@@ -27,7 +27,7 @@ All flight and setup screens here come from **1.02 Community** running with simu
 
 **Updating an existing installation.** Switch away from ARCADE before connecting. Back up the current GlowFly folder to your computer. Install all eight files together and keep the existing ARCADE model and widget. Move stale GlowFly `.luac` files out of that folder if present. Community keeps the same 15 option slots. If your previous build supplied default controls, explicitly bind them in Widget settings.
 
-**First practice session.** Assign Arm and Reset. Add Angle to practice self-leveling, and Tune to try both aircraft. The SIM display’s automatic theme keys are independent of your ARCADE bindings.
+**First practice session.** Assign Arm and Reset. Add Angle to practice self-leveling, and Tune to try both aircraft. On the separate SIM model, choose a Solis theme in **Widget Settings → Theme**.
 
 ## Controls
 

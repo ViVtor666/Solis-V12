@@ -1,4 +1,4 @@
-"""Build the Community ZIPs and focused upgrades from this checkout. Python 3.10+."""
+"""Build the three distribution ZIPs from this checkout. Python 3.10+."""
 from hashlib import sha256
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
@@ -7,14 +7,11 @@ import wave
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / 'dist'
-VERSIONS = ('3.7.0-HF5', '1.02')
+VERSIONS = ('4.1.3-Alpha', '1.02')
 SOLIS, GLOW = VERSIONS
-BOTH = f'Solis-AfterGlow-V12-{SOLIS}-{GLOW}-Signature-HF1.zip'
-DASH = f'Solis-V12-v{SOLIS}-Community-Signature-HF1.zip'
+BOTH = f'Solis-AfterGlow-V12-{SOLIS}-{GLOW}.zip'
+DASH = f'Solis-V12-v{SOLIS}.zip'
 GAME = f'AfterGlow-Simulator-V12-v{GLOW}-Community-Guide-{SOLIS}.zip'
-BOOT = 'Solis-Signature-V12-IMAGES-HF1.zip'
-PATCH = f'Solis3-v{SOLIS}-From-HF2.zip'
-MODEL = f'Solis3-v{SOLIS}-ModelTheme.zip'
 S = 'COPY/WIDGETS/Solis3'
 G = 'COPY/WIDGETS/GlowFly'
 
@@ -47,32 +44,50 @@ def validate():
     keys = re.findall(r'\{"([A-Za-z]+)",SWITCH,(-?\d+)\}',source)
     require(len(keys)==9 and all(value=='0' for _,value in keys), 'nonempty switch assignment')
     require(SOLIS.replace('-',' ') in (ROOT/S/'main.lua').read_text(encoding='utf-8')[:200], 'Solis version')
-    expected = {f'{S}/{n}' for n in ('main.lua','nav.lua','rgb.lua','LICENSE.txt')}
-    for name,zero,w,h in [('c','coast',392,86),('s','scope',320,96),('n','night',180,136),
-                          ('rest','rest0',320,240),('nav','nav0',198,164),('rep','rep0',320,240)]:
-        for i in (0,1,2,3,5,6):
-            p = f'{S}/{name+str(i) if i else zero}.png'
-            expected.add(p)
-            buf = (ROOT/p).read_bytes()
-            require(buf.startswith(b'\x89PNG\r\n\x1a\n') and buf[16:24]==w.to_bytes(4,'big')+h.to_bytes(4,'big'),p)
-    require(files(S)==expected,'incomplete theme set')
+
+    themes = (3, 1, 2, 0, 5, 6, 7, 8, 9, 13, 11, 12)
+    items = files(S)
+    pngs = {n for n in items if n.endswith('.png')}
+    require(items - pngs == {f'{S}/{n}' for n in
+            ('main.lua','nav.lua','sim.lua','rgb.lua','LICENSE.txt')}, 'Solis scripts')
+    sky = {f'{S}/Sky/{t}/{a}.png' for t in themes for a in range(25)}
+    require(files(S+'/Sky') == sky and len(files(S+'/Art')) == 200
+            and len(pngs) == 570, 'incomplete Solis assets')
+    sizes = {n: (202, 146) for n in sky}
+    for t in themes:
+        for prefix, size in [('rest',(320,240)),('rep',(320,240)),
+                             ('nav',(198,164)),('n',(180,136))]:
+            stem = 'night' if t == 0 and prefix == 'n' else prefix + str(t)
+            sizes[f'{S}/{stem}.png'] = size
+    require(set(sizes) <= pngs, 'missing dashboard assets')
+    for path in sorted(pngs):
+        with (ROOT/path).open('rb') as f:
+            header = f.read(24)
+        require(header.startswith(bytes.fromhex('89504e470d0a1a0a0000000d49484452')), path)
+        if path in sizes:
+            w, h = sizes[path]
+            require(header[16:24] == w.to_bytes(4,'big') + h.to_bytes(4,'big'), path)
     for name in files('COPY/SOUNDS'):
         with wave.open(str(ROOT/name),'rb') as w:
             require(w.getnframes()>0 and w.getparams()[:3]==(1,2,32000),name)
     require(len(files('COPY/SOUNDS'))==15 and len(files('COPY/THEMES'))==36,'sound or theme pack incomplete')
-    require(len(files('COPY'))==101 and files('COPY/IMAGES')=={'COPY/IMAGES/splash.png','COPY/IMAGES/shutdown.png'},'unexpected SD layout')
+    require(len(files('COPY'))==636 and files('COPY/IMAGES')=={'COPY/IMAGES/splash.png','COPY/IMAGES/shutdown.png'},'unexpected SD layout')
     require(all(not n.startswith(('COPY/SCRIPTS/','COPY/MODELS/','COPY/RADIO/')) for n in files('COPY')),'unexpected model or script')
 
 def build(name,paths,guide):
     data={n:(ROOT/n).read_bytes() for n in sorted(paths)}
     data['README.md']=guide.encode('utf-8')
+    if name in (BOTH, DASH):
+        listing = ''.join(f'{sha256(body).hexdigest()}  {path}\n'
+                          for path, body in sorted(data.items()))
+        data['FILES.sha256'] = listing.encode('utf-8')
     return archive(name, data)
 
 def archive(name, data):
     require(len({n.lower() for n in data})==len(data),'case-insensitive collision')
     with ZipFile(OUT/name,'w',ZIP_DEFLATED) as z:
         for path,body in sorted(data.items()):
-            stamp = (2026,12,18,21,47,0) if path in ('main.lua', S+'/main.lua') else (2026,12,18,0,0,0)
+            stamp = (2026,12,19,22,30,0)
             info=ZipInfo(path,stamp)
             info.compress_type=ZIP_DEFLATED
             info.create_system=0
@@ -86,32 +101,38 @@ def archive(name, data):
 
 def main():
     validate()
-    artwork = signature()
+
+    signature()
     OUT.mkdir(exist_ok=True)
-    common={'LICENSE','Solis-AfterGlow-Quickstart.pdf','CHECKS.txt'}|files('Licenses')
-    dash=(files('COPY')-files(G))|{'SOLIS.md','SOLIS.zh-TW.md'}|files('tests/solis')
-    game=files(G)|files('AfterGlow')
-    gallery=files('Preview/v37')
-    dash|={n for n in gallery if not Path(n).name.startswith('arcade')}
-    game|={n for n in gallery if Path(n).name.startswith('arcade')}
-    system=common|dash|game|{'Preview/Pairs.wav','Preview/ModelTones.wav','START-HERE.txt'}
-    url='https://github.com/ViVtor666/Solis-V12'
-    def intro(title,links,steps):
+    common = {'LICENSE','Solis-AfterGlow-Quickstart.pdf','CHECKS.txt'} | files('Licenses')
+    dash = (files('COPY') - files(G)) | {'SOLIS.md','SOLIS.zh-TW.md'} | files('tests/solis')
+    dash |= files('Preview/v413') | {'Preview/v37/'+n for n in
+            ('loss.png','no-gps.png','signature-countdown.png')}
+    dash |= {'Preview/Pairs.wav','Preview/ModelTones.wav'}
+    game = files(G) | files('AfterGlow') | {n for n in files('Preview/v37')
+                                            if Path(n).name.startswith('arcade')}
+    system = common | dash | game | {'START-HERE.txt'}
+    url = 'https://github.com/ViVtor666/Solis-V12'
+    def intro(title, links, steps):
         return ('# '+title+'\n\n'+links+' · [Quick start / 中英安裝](Solis-AfterGlow-Quickstart.pdf)\n\n'
-        'Open `COPY` and merge the individual product folders on your SD card. Back up first. Keep your existing models and scripts.\n\n'
-        '先備份，只合併 `COPY` 裡對應的資料夾，保留原本模型和腳本。\n\n'+steps+
-        '\n\n## Downloads\n\n[All three packages and release notes]('+url+'#downloads)\n')
-    panel=intro('Solis 3.7.0 HF5','[Field guide](SOLIS.md) · [繁體中文](SOLIS.zh-TW.md)',
-        'Install `WIDGETS/Solis3` and `SOUNDS/SOLIS`. For the fixed Solis Signature screens, back up the two matching files in `/IMAGES/` and copy only `splash.png` and `shutdown.png` there. The six themes affect the interface. Add **Solis3** to a full-screen zone. Choose **Default Theme** per model in Widget Settings. Keys 4 and 5 change the theme temporarily.\n\n安裝上述兩個資料夾，選擇全螢幕 Solis3。在各模型的 Widget Settings 設定 Default Theme。4、5 鍵只暫時切換。六套介面主題共用同一組 Solis Signature 開關機圖。先備份原圖，再複製 `splash.png` 和 `shutdown.png` 到 SD 卡的 `/IMAGES/`。')
-    arcade=intro('AfterGlow 1.02 Community','[Flight guide](AfterGlow/README.md) · [繁體中文](AfterGlow/zh-TW.md)',
-        'Install `WIDGETS/GlowFly`. Use a separate `ARCADE` model with both RF modules off and no receiver link. Assign Arm and Reset in Widget settings.\n\n用獨立的 ARCADE 模型，關閉內外射頻、確認沒有接收機連線，加入 GlowFly 並自行設定 Arm 和 Reset。')
-    hashes=build(BOTH,system,(ROOT/'README.md').read_text(encoding='utf-8'))
-    hashes+=build(DASH,common|dash,panel)
-    hashes+=build(GAME,common|game,arcade)
-    hashes+=archive(MODEL, {'main.lua':(ROOT/S/'main.lua').read_bytes()})
-    hashes+=archive(PATCH, {n:(ROOT/S/n).read_bytes() for n in ('main.lua','c1.png','c3.png')})
-    hashes+=archive(BOOT, artwork)
+                '## Installation\n\nBack up the SD card and disconnect the aircraft battery. '
+                'Extract the ZIP and open COPY. 先備份 SD 卡，讓飛機斷電。解壓縮並打開 COPY。\n\n'+steps+
+                '\n\n## Downloads\n\n[All packages and screenshots]('+url+'#downloads)\n')
+    panel = intro('Solis '+SOLIS.replace('-',' '), '[Field guide](SOLIS.md) · [繁體中文](SOLIS.zh-TW.md)',
+        'Move the old Solis3 folder to your backup. Install the complete WIDGETS/Solis3 and '
+        'SOUNDS/SOLIS folders. Restart, add Solis3 full screen and select Widget Settings → Theme. '
+        'Use a separate SIM model with both RF modules off and no receiver link for PC simulation.\n\n'
+        '將舊版移到備份，完整複製 WIDGETS/Solis3 和 SOUNDS/SOLIS，重開機後加入全螢幕 Solis3。'
+        '各模型在 Widget Settings → Theme 選擇主題。電腦模擬使用獨立的 SIM 模型，關閉內外射頻並確認沒有接收機連線。'
+        '\n\nSolis was developed with Astra 6.3.')
+    arcade = intro('AfterGlow '+GLOW+' Community','[Flight guide](AfterGlow/README.md) · [繁體中文](AfterGlow/zh-TW.md)',
+        'Install WIDGETS/GlowFly. Use a separate ARCADE model with both RF modules off and no receiver link. '
+        'Assign Arm and Reset in Widget Settings.\n\n安裝 WIDGETS/GlowFly，使用獨立的 ARCADE 模型，'
+        '關閉內外射頻並確認沒有接收機連線，加入 GlowFly 並自行設定 Arm 和 Reset。')
+    hashes = build(BOTH,system,(ROOT/'README.md').read_text(encoding='utf-8'))
+    hashes += build(DASH,common|dash,panel)
+    hashes += build(GAME,common|game,arcade)
     (OUT/'SHA256SUMS').write_bytes(hashes.encode('ascii'))
 
-if __name__=='__main__':
+if __name__ == '__main__':
     main()
