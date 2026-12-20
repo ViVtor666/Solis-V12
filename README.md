@@ -15,11 +15,11 @@ Check live telemetry, watch your stick inputs while flying on a PC, or race thro
 
 | Package | Includes |
 | --- | --- |
-| **[Complete system · 完整套件](https://github.com/ViVtor666/Solis-V12/archive/refs/heads/4.1.3-Alpha-AfterGlow-1.02.zip)** | Solis 4.1.3 Alpha + AfterGlow 1.02 Community |
-| [Solis only · 儀表與 SIM](https://github.com/ViVtor666/Solis-V12/archive/refs/heads/4.1.3-Alpha.zip) | Flight, GPS, summaries, SIM, sounds and artwork |
-| [AfterGlow only · 機上模擬器](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/AfterGlow-Simulator-V12-v1.02-Community-Guide-4.1.3-Alpha.zip) | AfterGlow 1.02 Community with the updated guide |
+| **[Complete system · 完整套件](https://github.com/ViVtor666/Solis-V12/releases/download/v4.1.3-alpha/Solis-AfterGlow-V12-4.1.3-Alpha-1.02.zip)** | Solis 4.1.3 Alpha + AfterGlow 1.02 Community |
+| [Solis only · 儀表與 SIM](https://github.com/ViVtor666/Solis-V12/releases/download/v4.1.3-alpha/Solis-V12-v4.1.3-Alpha.zip) | Flight, GPS, summaries, SIM, sounds and artwork |
+| [AfterGlow only · 機上模擬器](https://github.com/ViVtor666/Solis-V12/releases/download/v4.1.3-alpha/AfterGlow-Simulator-V12-v1.02-Community-Guide-4.1.3-Alpha.zip) | AfterGlow 1.02 Community with the updated guide |
 
-[Verify downloads](https://github.com/ViVtor666/Solis-V12/tree/main/downloads#verify-downloads) · [Desktop checks](CHECKS.txt)
+[Release notes](https://github.com/ViVtor666/Solis-V12/releases/tag/v4.1.3-alpha) · [SHA-256](https://github.com/ViVtor666/Solis-V12/releases/download/v4.1.3-alpha/SHA256SUMS) · [Verify downloads](https://github.com/ViVtor666/Solis-V12/tree/main/downloads#verify-downloads) · [Desktop checks](CHECKS.txt)
 
 ## Solis
 
