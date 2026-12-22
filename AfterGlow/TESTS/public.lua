@@ -62,7 +62,7 @@ end
 sw[4],sw[8],sw[9]=true,true,true
 local launch=run(18)
 assert(launch:find("arm",1,true),"setup should explain the Arm field")
-assert(launch:find("1.02",1,true),"incorrect setup version")
+assert(launch:find("1.12",1,true),"incorrect setup version")
 blocked("defaults")
 assert(w.armId==0 and w.angleId==0 and w.flipId==0)
 configure({}) blocked("empty options")

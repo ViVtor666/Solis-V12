@@ -27,7 +27,7 @@ local function body(p)
  assert(p.motor>=.0899 and p.motor<=1.001)
 end
 local p=start()
-print(_VERSION, 'hover RPM',p.hoverRPM,'full T:W',1.05/(p.hoverRPM*p.hoverRPM)-.05)
+print(_VERSION, 'hover RPM',p.hoverRPM,'full T:W',1+1.29*(1/p.hoverRPM^2-1))
 near(p.hover,.24,.0001)
 p.motor=p.hoverRPM
 run(p,10,p.hover)
@@ -36,10 +36,10 @@ near(p.vz,0,.001)
 run(p,.01,1)
 assert(p.motor>.63 and p.motor<.69)
 run(p,.8,1)
-assert(p.vz>20 and p.vz<40)
+assert(p.vz>42 and p.vz<43)
 print('punch up m/s',p.vz)
 run(p,15,0)
-assert(p.vz < -13 and p.vz > -20)
+assert(p.vz < -19 and p.vz > -20)
 print('terminal fall m/s',p.vz)
 for _,sgn in ipairs({-1,1}) do
  for _,heading in ipairs({0,math.pi/2}) do

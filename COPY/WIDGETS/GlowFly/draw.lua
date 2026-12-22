@@ -384,6 +384,130 @@ local function trim(x,y,z,u,v,d,kind)
    line(160+(x+l)*i,120+(y+r)*i,160+(u+l)*j,120+(v+r)*j,n)
  end
 end
+-- Physical-scale light strips. Coordinates use camera space, so painted
+-- details stay pinned to the correct facade through dives and reversals.
+local beacon={mint,mango,ice}
+local enamel={c(0x554388),c(0x763858),c(0x30457b)}
+local tile={c(0x292043),c(0x361e3c),c(0x1a294d)}
+local function bar(x,y,z,u,v,w,color)
+  if z<near then
+    if w<near then return end
+    local k=(near-z)/(w-z)
+    x,y,z=x+(u-x)*k,y+(v-y)*k,near
+  elseif w<near then
+    local k=(near-w)/(z-w)
+    u,v,w=u+(x-u)*k,v+(y-v)*k,near
+  end
+  local a,b=130/z,130/w
+  line(160+x*a,120+y*a,160+u*b,120+v*b,color)
+end
+local function marks(o,x,y,z,u,v,q,r,s,t,g,i,j)
+  local role=o[17]
+  local glow=beacon[o[18]]
+  if role==12 then
+    -- Permanent bands keep one pole identifiable when looking straight up.
+    if cx>o[4] then x,y,z=x+u,y+v,z+q u,v,q=-u,-v,-q end
+    if cy>o[5] then x,y,z=x+r,y+s,z+t r,s,t=-r,-s,-t end
+    bar(x,y,z,x+g,y+i,z+j,glow)
+    for h=.70,.99,.135 do
+      local a,b,d=x+g*h,y+i*h,z+j*h
+      bar(a,b,d,a+u,b+v,d+q,cream)
+      bar(a,b,d,a+r,b+s,d+t,cream)
+    end
+    return
+  end
+  if role>=6 then
+    if role==11 then return end
+    -- Rim the hole on both sides of the roof. Shelf gets a contrasting nose.
+    if cz>o[6] then x,y,z=x+g,y+i,z+j
+    elseif cz>=o[3] then return end
+    if role==6 or role==10 then bar(x,y,z,x+u,y+v,z+q,glow)
+    elseif role==7 then
+      bar(x+r,y+s,z+t,x+r+u,y+s+v,z+t+q,glow)
+      bar(x,y,z,x+u,y+v,z+q,glow)
+    else
+      if role==8 then x,y,z=x+u,y+v,z+q u,v,q=-u,-v,-q end
+      bar(x,y,z,x+r,y+s,z+t,glow)
+      if cz>o[6] and z<40 and usage()<57 then
+        -- Painted hazard ticks follow the roof, including on a roll.
+        local a,b,d=x+u*.055,y+v*.055,z+q*.055
+        local k,l,m=.18*u+.08*r,.18*v+.08*s,.18*q+.08*t
+        for n=0,3 do
+          local f=n*.226+.11
+          local h,i,j=a+r*f,b+s*f,d+t*f
+          bar(h,i,j,h+k,i+l,j+m,n==0 and cream or glow)
+        end
+      end
+    end
+    return
+  end
+  if role==5 then
+    if cx>o[4] then x,y,z=x+u,y+v,z+q elseif cx>=o[1] then return end
+    local a,b,d=x+g*.24,y+i*.24,z+j*.24
+    bar(a,b,d,a+r,b+s,d+t,glow)
+    a,b,d=x+g*.81,y+i*.81,z+j*.81
+    bar(a,b,d,a+r,b+s,d+t,glass)
+    return
+  end
+  if cy>o[5] then x,y,z=x+r,y+s,z+t elseif cy>=o[2] then return end
+  if role==1 or role==2 then
+    if role==1 then x,y,z=x+u,y+v,z+q u,v,q=-u,-v,-q end
+    bar(x,y,z,x+g,y+i,z+j,glow)
+    local a,b,d=x+g*.14,y+i*.14,z+j*.14
+    bar(a,b,d,a+u,b+v,d+q,glass)
+    a,b,d=x+g*.88,y+i*.88,z+j*.88
+    bar(a,b,d,a+u,b+v,d+q,glow)
+    if z<34 and usage()<58 then
+      -- Recessed lit transom, divided by uprights. Anchor it to the jamb.
+      local h,k,l=x+u*.10+g*.53,y+v*.10+i*.53,z+q*.10+j*.53
+      pt(1,h,k,l) pt(2,h+u*.8,k+v*.8,l+q*.8)
+      h,k,l=h+g*.13,k+i*.13,l+j*.13
+      pt(3,h+u*.8,k+v*.8,l+q*.8) pt(4,h,k,l)
+      face(1,2,3,4,dark)
+      for n=0,2 do
+        local f=.036+n*.26
+        local a,b,d=h+u*f-g*.032,k+v*f-i*.032,l+q*f-j*.032
+        bar(a,b,d,a+u*.202,b+v*.202,d+q*.202,n==1 and warm or glow)
+      end
+      for k=.18,.84,.22 do
+        a,b,d=x+u*k,y+v*k,z+q*k
+        bar(a,b,d,a+g*.14,b+i*.14,d+j*.14,glow)
+      end
+    end
+  else
+    if role==4 then x,y,z=x+g,y+i,z+j end
+    bar(x,y,z,x+u,y+v,z+q,glow)
+    if role==3 then
+      local a,b,d=x+g*.14,y+i*.14,z+j*.14
+      bar(a,b,d,a+u,b+v,d+q,cream)
+      a,b,d=x+g*.6,y+i*.6,z+j*.6
+      bar(a+u*.36,b+v*.36,d+q*.36,a+u*.64,b+v*.64,d+q*.64,glow)
+    end
+  end
+end
+local function groundPoint(n,x,y)
+  local a,b=x-cx,y-cy
+  pt(n,rx*a+ry*b-rz*cz,tx*a+ty*b-tz*cz,fx*a+fy*b-fz*cz)
+end
+local function court(b)
+  local x,y,l,d=b.x,b.y,b.l,b.d
+  if abs(x-cx)>47 or abs(y-cy)>57 or fx*(x-cx)+fy*(y-cy)-fz*cz< -30 then return end
+  groundPoint(1,x-l,y-d-4) groundPoint(2,x+l,y-d-4)
+  groundPoint(3,x+l,y+d+4) groundPoint(4,x-l,y+d+4)
+  face(1,2,3,4,tile[b.theme])
+  local glow=beacon[b.theme]
+  for k=-1,1,2 do
+    local at=x+k*(b.r-.4)
+    groundPoint(1,at,y-d-4) groundPoint(2,at,y+d+4)
+    edge(1,2,glow)
+    groundPoint(1,x-2.2,y+k*1.6) groundPoint(2,x,y+k*3.3)
+    groundPoint(3,x+2.2,y+k*1.6)
+    edge(1,2,glow) edge(2,3,glow)
+    groundPoint(1,x-2.7,y+k*(d+3)) groundPoint(2,x+2.7,y+k*(d+3))
+    edge(1,2,cream)
+  end
+end
+
 -- The painter pass batches integer IDs in one persistent scratch buffer.
 -- Keeping camera axes and frustum planes in registers for all solids
 -- avoids the upvalue loads previously paid for every projected vertex.
@@ -414,7 +538,7 @@ local function render()
    local index=order[ii]
    local o=world[index]
    local dx,dy
-   if ii<first or ii>last then
+   if (ii<first or ii>last) and (not o[17] or o[17]>10) then
      dx=o[8]-cx
      if dx>74 or dx< -74 then goto skip end
      dy=o[9]-cy
@@ -442,13 +566,22 @@ local function render()
    local u,v,q=rx*w,tx*w,fx*w
    local r,s,t=ry*h,ty*h,fy*h
    local g,i,j=rz*l,tz*l,fz*l
-   local accent=kind==5 or (kind<4 and z<21 and usage()<55)
+   local role=o[17]
+   local accent=role or kind==5 or (kind<4 and z<21 and usage()<55)
    local col
    if accent then
-     col=(active==6 and index>=6 and index<=9 or active==28 and index==72) and solar or rim[kind]
+     col=role and beacon[o[18]] or (active==6 and index>=6 and index<=9 or active==28 and index==72) and solar or rim[kind]
    end
    -- The fast path is still an exact perspective box, not a billboard.
    -- Only send triangles well away from the eye plane down this path.
+   local wc,lc,tc=wall[kind],lit[kind],roof[kind]
+   if role then
+     if role>=6 and role<=10 then tc=enamel[o[18]] wc=lit[o[18]] lc=wall[o[18]]
+     elseif role==3 or role==4 then wc=lit[kind]
+     elseif role==11 then tc=enamel[o[18]]
+     elseif role==12 then tc=col end
+   end
+   if dx and (dx>56 or dx< -56 or dy>70 or dy< -70) then wc,lc,tc=farWall,farLit,farTop end
    local front=z+nx*w+ny*h+nz*l
    if front>.42*o[11] then
      local k=130/z
@@ -468,10 +601,6 @@ local function render()
      local x7,y7=160+(X0+u+r)*k,120+(Y0+v+s)*k
      k=130/(Z0+t)
      local x8,y8=160+(X0+r)*k,120+(Y0+s)*k
-     local wc,lc,tc=wall[kind],lit[kind],roof[kind]
-     if dx and (dx>56 or dx< -56 or dy>70 or dy< -70) then
-       wc,lc,tc=farWall,farLit,farTop
-     end
      if cz>o[6] then
        tri(x5,y5,x6,y6,x7,y7,tc)
        tri(x5,y5,x7,y7,x8,y8,tc)
@@ -497,13 +626,15 @@ local function render()
      pt(1,x,y,z) pt(2,x+u,y+v,z+q) pt(3,x+u+r,y+v+s,z+q+t) pt(4,x+r,y+s,z+t)
      local X0,Y0,Z0=x+g,y+i,z+j
      pt(5,X0,Y0,Z0) pt(6,X0+u,Y0+v,Z0+q) pt(7,X0+u+r,Y0+v+s,Z0+q+t) pt(8,X0+r,Y0+s,Z0+t)
-     if cz>o[6] then face(5,6,7,8,roof[kind]) elseif d>0 then face(1,2,3,4,dark) end
-     if a>0 then face(1,4,8,5,lit[kind]) if accent then edge(5,8,col) end
-     elseif o[4]<cx then face(3,2,6,7,lit[kind]) if accent then edge(7,6,col) end end
-     if b>0 then face(2,1,5,6,wall[kind]) if accent then edge(6,5,col) end
-     elseif o[5]<cy then face(4,3,7,8,wall[kind]) if accent then edge(8,7,col) end end
+     if cz>o[6] then face(5,6,7,8,tc) elseif d>0 then face(1,2,3,4,dark) end
+     if a>0 then face(1,4,8,5,lc) if accent then edge(5,8,col) end
+     elseif o[4]<cx then face(3,2,6,7,lc) if accent then edge(7,6,col) end end
+     if b>0 then face(2,1,5,6,wc) if accent then edge(6,5,col) end
+     elseif o[5]<cy then face(4,3,7,8,wc) if accent then edge(8,7,col) end end
    end
-   if kind<=4 and z<18 and z+.5*(q+t+j)<(kind==4 and 12 or 17) and usage()<55 then
+   if role then
+     if z<53 and role~=11 and usage()<68 then marks(o,x,y,z,u,v,q,r,s,t,g,i,j) end
+   elseif kind<=4 and z<18 and z+.5*(q+t+j)<(kind==4 and 12 or 17) and usage()<55 then
      hx,hy,hz=g,i,j
      if kind==4 then
        if a>0 then trim(x,y,z,x+r,y+s,z+t,kind)
@@ -889,18 +1020,92 @@ local function ribbon(path,i)
    i=i==#path and 1 or i+1
  end
 end
+-- Sky courts are slices of shared physical geometry. Each split plane is
+-- in an empty street or on a wall seam. Emit the far side first in all poses.
+local function portals(i,x)
+  if cx<x then paint(i+1) else paint(i) end
+  paint(i+2)
+  if world[i+3][17]==4 then paint(i+3) end
+  if cx<x then paint(i) else paint(i+1) end
+end
+local function lid(b)
+  -- In y order: sill, pair of returns, sill, possible second pair, sill.
+  local i,last=b.roof,b.last
+  local k=i
+  while k<=last and cy>=world[k][5] do
+    if (k-i)%3==0 then paint(k) k=k+1
+    else
+      if cx<world[k][4] then pair(k+1,k) else pair(k,k+1) end
+      k=k+2
+    end
+  end
+  for j=last,k,-3 do
+    paint(j)
+    if j-1>=k then
+      if cx<world[j-2][4] then pair(j-1,j-2) else pair(j-2,j-1) end
+    end
+  end
+end
+local function house(b)
+  local x,y,d=b.x,b.y,b.d
+  if cz<b.h then lid(b) end
+  if cy>=y-d+.55 then portals(b.s,x) end
+  if cy<=y+d-.55 then portals(b.n,x) end
+  if cx<x then paint(b.e) else paint(b.w) end
+  if b.shelf then paint(b.shelf) end
+  if cx<x then paint(b.w) else paint(b.e) end
+  if cy<y-d+.55 then portals(b.s,x) end
+  if cy>y+d-.55 then portals(b.n,x) end
+  if cz>=b.h then lid(b) end
+end
+local function row(b,t)
+  if not t[2] then
+    local a,c=b.x-cx,b.y-cy
+    if abs(a)>73 or abs(c)>86 then return end
+    local r=b.h*.5-cz
+    local depth=fx*a+fy*c+fz*r
+    local rad=b.d+7
+    if depth< -rad or abs(rx*a+ry*c+rz*r)>depth*1.24+1.6*rad
+       or abs(tx*a+ty*c+tz*r)>depth*.94+1.38*rad then return end
+    house(b)
+  else
+    local j=2
+    while j<=#t and world[t[j]][4]<cx do paint(t[j]) j=j+1 end
+    for i=#t,j,-1 do paint(t[i]) end
+  end
+end
+local function yard(b)
+  if abs(b.x-cx)>111 then return end
+  local a=b.rows
+  local j=1
+  while j<=#a and a[j].north<cy do
+    if cy-a[j][1]<=91 then row(b,a[j]) end
+    j=j+1
+  end
+  for i=#a,j,-1 do if a[i][1]-cy<=91 then row(b,a[i]) end end
+end
+local function works(blocks)
+  if cx>=-48 then yard(blocks[1]) end
+  if cx<48 then yard(blocks[3]) end
+  yard(blocks[2])
+  if cx>=48 then yard(blocks[3]) end
+  if cx< -48 then yard(blocks[1]) end
+end
+
 local function scene(p,city,w)
  route=w and w.to
  active=route and w.course.path[w.cp][4]
  cx,cy,cz=p.x,p.y,p.z
  rx,ry,rz=p.rx,p.ry,p.rz
  local co,si=.866025404,.500000000 -- Sport 30 degrees
- if p.classic then co,si=.906307787,.422618262 end
+ if p.camCos then co,si=p.camCos,p.camSin
+ elseif p.classic then co,si=.906307787,.422618262 end
  fx,fy,fz=co*p.fx+si*p.ux,co*p.fy+si*p.uy,co*p.fz+si*p.uz
  tx,ty,tz=si*p.fx-co*p.ux,si*p.fy-co*p.uy,si*p.fz-co*p.uz
  skybox()
  line=axis
  road(cx,cy,cz)
+ if cy< -100 and fz<.86 then court(city.houses[cx< -48 and 1 or cx>48 and 3 or 2]) end
  if route and fz<.86 then ribbon(w.course.path,route) end
  local objs=city.items
  line=(rz>.07 or rz<-.07) and slant or axis
@@ -908,6 +1113,8 @@ local function scene(p,city,w)
  -- District boundaries run through empty boulevards. The old city
  -- remains a single pass while the new blocks are outside draw range.
  count,coreStart=0,#objs+1
+ if cy>= -77 and cy<7 then works(city.houses) end
+ if cy> -149 then
  if cx>= -76 and cx<=-8 then
    if cx> -25.5 then
      if cy<16 then pair(51,50) else pair(50,51) end
@@ -930,6 +1137,8 @@ local function scene(p,city,w)
  if cx< -43 then twin() end
  if cx< -76 then rush() end
  if cx>=73 then spire() end
+ end
+ if cy< -77 then coreEnd=0 works(city.houses) end
  render()
 end
 
@@ -1030,6 +1239,10 @@ local function hud(w,now)
    rect(44,173,232,2,c)
    text(49,178,w.blocked or (w.localPad and "RESUME" or "< "..w.city.pads[w.pad][5].." >"),small+(w.blocked and rose or mango))
    text(143,178,w.hint,small+c)
+   if w.hasPause and w.arm==0 and not w.armHeld and not w.selected and not w.localPad and (w.thr or 0)<.05 then
+     rect(101,148,118,18,ink)
+     text(108,150,"PAUSE  /  TUNING",small+sub)
+   end
    if route and not w.resume then
      rect(88,26,120,18,ink)
      text(96,27,w.best.label and ("BEST   "..w.best.label) or "MERIDIAN  /  GATE 1",small+solar)
@@ -1042,12 +1255,12 @@ local function hud(w,now)
    rect(103,36,3,18,mango)
    text(111,38,"HIT",small+mango)
    text(147,38,"ARMED",small+mint)
- elseif p.x< -178 or p.x>180 or abs(p.y-5)>105 or p.z>68 then
+ elseif p.x< -178 or p.x>180 or p.y>110 or p.y< -253 or p.z>68 then
    rect(56,35,208,18,ink)
    text(64,37,"CITY LIMIT    /    TURN BACK",small+mango)
  elseif not w.racing and w.score>0 and now-w.tag<68 then
    rect(124,38,72,18,ink)
-   text(131,40,w.lastGate==6 and "ROOF +1" or "GATE +1",small+mint)
+   text(131,40,(w.lastGate==6 or w.lastGate>=41) and "ROOF +1" or w.lastGate>=31 and "DOOR +1" or "GATE +1",small+mint)
  end
  local sp=sqrt(p.vx*p.vx+p.vy*p.vy+p.vz*p.vz)
  local t=floor((w.thr or 0)*100+.5)

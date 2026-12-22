@@ -1,10 +1,10 @@
-# AfterGlow Simulator 1.02
+# AfterGlow Simulator 1.12 Alpha
 
 **Community edition · HelloRadioSky V12 Max · EdgeTX · 320 × 240**
 
-[System overview](../README.md) · [繁體中文](zh-TW.md) · [Controls](#controls) · [First flight](#first-flight) · [Recovery](#recovery) · [Meridian](#meridian) · [Airframes](#airframes) · [Release notes](#release-notes)
+[System overview](../README.md) · [繁體中文](zh-TW.md) · [South Works](#south-works) · [Tuning](#tuning) · [Controls](#controls) · [First flight](#first-flight) · [Recovery](#recovery) · [Meridian](#meridian) · [Airframes](#airframes) · [Release notes](#release-notes)
 
-Fly straight from the radio. **GlowFly** reads the gimbals, draws the city, synthesizes motor sounds and animates the six keys. Pick the five-inch Sport or a ducted Whoop, launch from one of five practice pads and try a lap of Meridian. A hit can send the quad tumbling. You can recover where you landed and finish the lap.
+Fly straight from the radio. **GlowFly** reads the gimbals, draws the city, synthesizes motor sounds and animates the six keys. Pick the five-inch Sport or a ducted Whoop, launch from one of nine practice pads and try a lap of Meridian. A hit can send the quad tumbling. You can recover where you landed and finish the lap.
 
 Use a model named **ARCADE** to play. The separate **SIM** model runs the **Solis3** stick display for a computer simulator. AfterGlow works on its own.
 
@@ -13,7 +13,41 @@ Use a model named **ARCADE** to play. The separate **SIM** model runs the **Soli
 | ![Sport turning toward Twin A at 29 km/h](Screens/AfterGlow-Twin.png) | ![HIT ARMED after impact](Screens/AfterGlow-Impact.png) | ![Sport on lap two after a 1:30.24 personal best](Screens/AfterGlow-Lap.png) |
 | At 05/25 the target is 8 m away. | HIT ARMED means the motors are still running. | The PB line shows the best lap for this aircraft. |
 
-All flight and setup screens here come from **1.02 Community** running with simulated controls on a desktop 320 × 240 display. Font shapes and edge rendering may differ on the radio.
+The South Works and Tuning images show **1.12 Alpha**. Earlier setup and Meridian examples show **1.02 Community**. These are desktop renders of the widget at 320 × 240 with simulated inputs and poses. Fonts and line edges may differ on the radio.
+
+## South Works
+
+From **GATES**, press **Prev** once for ATRIUM, twice for LOFT, three times for TWINS or four times for POLES. You can also use full left roll at low throttle while disarmed on the pad. Center the stick between moves. The four new pads share the same city as the original five.
+
+| ATRIUM · Matty practice | LOFT · Climbing exit |
+| --- | --- |
+| ![Banking toward the training building at ATRIUM](../Preview/v431/afterglow.png) | ![LOFT showing DOOR +1 after a clean entry](../Preview/v431/loft.png) |
+| Line up with a 9 × 6.6 m door. Pop above the roof, cut throttle and dive through the 10 × 10 m skylight. | Enter low, pull up over the 7.8 m shelf and exit through the upper door. Try the skylight on the way back. |
+| **TWINS · Two roof openings** | **POLES · Orbit practice** |
+| ![Staggered roof openings at TWINS](../Preview/v431/twins.png) | ![Freestyle pylons at POLES](../Preview/v431/poles.png) |
+| Two 8 × 8 m skylights are offset. Pick the second opening before diving into the first. | Start with a level orbit. Use the 28 m center pole as a reference for a trippy spin. |
+
+In free flight, crossing a door or skylight in either direction earns **DOOR +1** or **ROOF +1**. Repeating the same opening has a short cooldown. The 25-checkpoint Meridian lap still starts at GATES.
+
+## Tuning
+
+![AfterGlow tuning panel with FALL 160 and CUT 100](../Preview/v431/tuning.png)
+
+1. Assign **Pause**, **Tune**, **Prev**, **Next** and **Reset** in [Widget settings](#controls). On a launch pad, turn Arm and CrashFlip off, lower throttle below 5% and press **Pause**. In flight, Pause still freezes the action.
+2. **Tune** selects the next row. **Prev** decreases the value and **Next** increases it. **Reset** restores just that row. **Pause** returns to the pad. Switching Arm or CrashFlip on exits the panel without arming.
+3. Repeat the same line and change one value at a time. Both aircraft share these settings until the widget unloads. A retry or pad change keeps them. Outside the panel, **Tune** swaps aircraft and ends the current run.
+
+| Row | Default | Range | What changes |
+| --- | ---: | ---: | --- |
+| POWER | 100 | 70–130 | Sustained thrust above hover |
+| GRIP | 100 | 0–160 | Horizontal braking at low speed |
+| BOOST | 10 | 0–20 | Extra thrust on a quick throttle increase |
+| RATE | 680 | 400–1000 °/s | Maximum AIR roll and pitch rate |
+| CAM | AUTO | 5–65° | Camera uptilt. Reset to AUTO for Sport 30° or Whoop 25° |
+| FALL | 160 | 0–160 | Extra downward acceleration near the apex and during descent at low throttle |
+| CUT | 100 | 0–160 | How quickly upward motion fades after cutting throttle |
+
+**Try it at ATRIUM.** For less rise after a short pop, leave FALL at 160 and raise CUT. For a longer arc, lower CUT. In a level Sport hover test, a 150 ms pulse at 65% followed by zero throttle gave 0.73 m of additional rise over 0.29 s at CUT 100. At CUT 0 the quad rose another 1.91 m over 0.61 s. These are simulator measurements.
 
 ## Installation
 
@@ -44,9 +78,9 @@ All flight and setup screens here come from **1.02 Community** running with simu
 | `Angle` | Self-level while active. With neither mode selected, you fly AIR. | One position of a three-way lever |
 | `CrashFlip` | Requests Turtle recovery after disarming and settling upside down. | Another position on the same lever |
 | `Reset` | Return to the current pad and end the run. Arm may stay on during this action. | A momentary key within reach |
-| `Prev` / `Next` | Move between the five launch pads and start over. | Two buttons, or opposite ends of another lever |
-| `Tune` | Swap Sport and Whoop for this session, returning to the pad. | A momentary key |
-| `Pause` | Pause or resume flight or recovery. | A momentary key |
+| `Prev` / `Next` | Change pads and start over. In Tuning, decrease or increase the selected value. | Two buttons, or opposite ends of another lever |
+| `Tune` | Swap Sport and Whoop and return to the pad. In Tuning, select the next row. | A momentary key |
+| `Pause` | Open Tuning at the pad. Pause or resume flight or recovery. | A momentary key |
 | `FPS` | Show the refresh rate and worst frame interval while active. | A maintained switch |
 
 All nine fields start empty. **Only Arm is needed** with stick shortcuts enabled. Assign Arm to a physical control of its own. Two ordinary positions on one three-way lever can select Angle and CrashFlip. Leave the third for AIR. Keep action keys separate from both mode and arm controls. The widget catches duplicate positions and conflicting inversions. It cannot detect every relationship between logical switches. Test their behavior before a lap.
@@ -113,7 +147,7 @@ If you skipped CrashFlip, use Reset or full left yaw for one second at minimum t
 | 17–22 | Take the long northern straight, turn south at SPIRE and fly through the lower passage. |
 | 23–25 | Go north through HIGH at 11–18 m. Reverse through LOW heading south at 0–7 m. Pass 25 westbound and cross 01 northbound again to finish. |
 
-The direction and sequence count. Choose your own maneuver between gates. Correct **WRONG WAY** by coming back through in the indicated direction. Launch pads are **GATES**, **HANGAR**, **ORBIT**, **RUSH** and **SPIRE**. The practice ORBIT pylon is separate from the race pylon. The SPIRE practice pad faces opposite the timed direction.
+The direction and sequence count. Choose your own maneuver between gates. Correct **WRONG WAY** by coming back through in the indicated direction. The five original launch pads are **GATES**, **HANGAR**, **ORBIT**, **RUSH** and **SPIRE**. The practice ORBIT pylon is separate from the race pylon. The SPIRE practice pad faces opposite the timed direction.
 
 Best laps are tracked separately by craft for the current widget session. A negative split means faster than the same point on your best lap. Pauses stop the clock. Recovery time counts. Reset, changing pad or changing craft ends the run. Reloading the widget or powering down clears records.
 
@@ -124,18 +158,18 @@ Best laps are tracked separately by craft for the current widget session. A nega
 | ![Whoop lining up for the first gate at 20 km/h](../Preview/v37/arcade-whoop.png) | ![Sport at checkpoint 16 at sunset](Screens/AfterGlow-Sunset.png) |
 | 2.4 m altitude · 35% throttle | 3.1 m altitude · 27% throttle |
 
-The Whoop uses a 25° camera and a higher hover point. Use **Tune** to switch aircraft at the current pad. This ends the active run.
+By default, Whoop uses a 25° camera and a higher hover point. Use **Tune** to switch aircraft at the current pad. This ends the active run.
 
 
 | Level flight | Sport | Whoop |
 | --- | ---: | ---: |
 | Camera uptilt | 30° | 25° |
 | Hover throttle | 24% | 32% |
-| Height lost after 1 s at zero throttle, stationary start | 5.53 m | 6.31 m |
-| Height lost after 1 s at zero throttle, starting at 54 km/h | 4.23 m | 5.97 m |
-| Upward speed 50 ms after going from hover to full throttle | 2.26 m/s | 1.16 m/s |
+| Height lost after 1 s at zero throttle, stationary start | 8.33 m | 8.49 m |
+| Height lost after 1 s at zero throttle, starting at 54 km/h | 5.30 m | 5.83 m |
+| Upward speed 50 ms after going from hover to full throttle | 2.84 m/s | 1.47 m/s |
 
-Sport carries speed through a throttle cut. Whoop slows and drops sooner. For a drill, climb to 8 m in ANGLE, reduce to half hover for half a second and catch the drop. Repeat with Tune. Both profiles use AIR center rates of 140/140/120 °/s, maximum 680/680/540 °/s and expo 0.30 for roll/pitch/yaw. ANGLE limits commanded tilt to 45°.
+Sport carries speed through a throttle cut. Whoop slows and drops sooner. For a drill, climb to 8 m in ANGLE, reduce to half hover for half a second and catch the drop. Repeat with Tune. Both profiles use AIR center rates of 140/140/120 °/s, default maximum 680/680/540 °/s and expo 0.30 for roll/pitch/yaw. ANGLE limits commanded tilt to 45°.
 
 The flight model adds downward acceleration below hover for training. The figures above are simulator outputs with level attitude and steady initial motor speed. Wind, battery sag, individual propeller flow and permanent damage are omitted. Do not use these numbers to estimate real-world recovery margins or PID settings.
 
@@ -157,6 +191,8 @@ To uninstall, disarm, switch away from ARCADE and remove GlowFly from the screen
 
 ## Release notes
 
+**1.12 Alpha Community · 21 December 2026** · South Works adds four pads, three buildings, six doors, four skylights, 15 poles and 23 terrain features. The Tuning panel separates power, low-speed grip, throttle boost, rates, camera, descent and throttle-cut response. All nine switch fields still start empty.
+
 **1.02 Community · 18 December 2026** · For both aircraft, the portion of thrust above hover increases by 5%. The hover points stay at 24% and 32%. Sport descends slightly faster after a throttle cut. Whoop returns to the original 1.00 descent and glide. This package also corrects the setup version label.
 
 **1.01** · Raised the camera to 30° on Sport and 25° on Whoop. Added the manual Reset shortcut for a held Arm switch. Use `Mute` in Widget settings to silence the motor.
@@ -172,4 +208,4 @@ cd COPY
 lua ../AfterGlow/TESTS/run.lua
 ```
 
-All 19 scripts passed in both runtimes, including switch assignment, reset lockouts, mute, crash recovery and all 25 Meridian checkpoints. The scripted Sport replay finished in **1:30.24**. Desktop checks use simulated EdgeTX inputs. Verify hardware frame rate, saved bindings, switch direction, speaker output and LED brightness on your radio.
+All 24 scripts passed on desktop Lua 5.3 and 5.4. The Sport stick replay completed 25 Meridian checkpoints in **1:30.24**. Tests also cover the setup guards, all nine pads, seven South Works flight lines, tuning, collision recovery and the throttle-cut response. EdgeTX inputs are simulated. Frame rate, saved bindings, switch direction, speaker output and LED brightness still need a radio check.

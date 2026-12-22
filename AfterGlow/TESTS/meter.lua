@@ -31,7 +31,7 @@ run(3,5,0)
 assert(w.arm==1 and w.state==1)
 -- Climb enough to complete a full yaw hold before touching down.
 values.thr=0
-run(13,5,0)
+run(18,5,0)
 assert(w.state==2)
 values.thr=-1024
 run(28,5,1024)

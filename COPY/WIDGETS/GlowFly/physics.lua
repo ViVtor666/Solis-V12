@@ -1,4 +1,4 @@
--- AfterGlow 1.02 | Air and Angle flight. SI units. Body axes = right, forward, up.
+-- AfterGlow 1.12 | Air and Angle flight. SI units. Body axes = right, forward, up.
 -- Reduced-order quad model: 5-inch freestyle or micro ducted whoop.
 -- Both modes keep manual throttle and free drift.
 local sqrt, abs, sin, cos = math.sqrt, math.abs, math.sin, math.cos
@@ -14,21 +14,23 @@ end
 -- Shared stick rates preserve muscle memory. Each tune has its own
 -- normalized thrust and drag per unit mass, rate and motor time constants.
 -- The smaller ducted craft spools quickly but bleeds more speed coasting.
-local function tune(hover,curve,x,y,z,up,down,base,rotor,forward,side,axial,wind)
+local function tune(hover,curve,x,y,z,up,down,base,rotor,forward,side,axial,wind,
+                    extra,slow,corner)
   local r=rpm(hover,curve)
-  return {trim=hover,curve=curve,hover=r,thrust=G/(r*r),x=x,y=y,z=z,up=up,down=down,
+  local k=G/(r*r)
+  return {trim=hover,curve=curve,hover=r,thrust=k,x=x,y=y,z=z,up=up,down=down,
           base=base,rotor=rotor,forward=forward,side=side,axial=axial,wind=wind,
+          excess=.01*(1+extra),knee=.2*(1-r),slow=slow*.01,invCorner2=1/(corner*corner),
+          start=r+.035,burst=.042/(1-r),
           cX=.01/(x+.005),cY=.01/(y+.005),cZ=.01/(z+.005),
           cUp=.01/(up+.005),cDown=.01/(down+.005)}
 end
-local whoop=tune(.32,.50,.011,.010,.018,.014,.0135,.26,.67,.033,.029,.053,.24)
-local sport=tune(.24,.26,.017,.014,.026,.016,.015,.075,.31,.009,.010,.024,.09)
-
--- Low-collective training tune. The extra vertical acceleration is an
--- intentional control exercise, not a change to the craft's rated thrust.
--- It vanishes at hover. The 5-inch carries more height at speed.
-local sportCut=3.20/(sport.hover-idle)
-local whoopCut=4.70/(whoop.hover-idle)
+-- Last three values: full-scale excess thrust gain, added low-speed
+-- horizontal damping (1/s), speed where that damping halves (m/s).
+local whoop=tune(.32,.50,.011,.010,.018,.0135,.0135,.26,.67,.033,.029,.053,.24,
+                 .33,1.40,2.8)
+local sport=tune(.24,.26,.017,.014,.026,.015,.015,.075,.31,.009,.010,.024,.09,
+                 .29,1.16,3.2)
 
 -- Betaflight Actual curve shape, center/max in degrees/s, 0.30 expo.
 local function rate(s, center, travel)
@@ -36,7 +38,7 @@ local function rate(s, center, travel)
   local s2 = s*s
   return s*(center + travel*abs(s)*(0.70 + 0.30*s2*s2))
 end
-local rpC, rpT = 140*rad, (680-140)*rad
+local rpC = 140*rad
 local yC, yT = 120*rad, (540-120)*rad
 
 local function reset(p,x,y,z,heading)
@@ -52,6 +54,7 @@ local function reset(p,x,y,z,heading)
   p.wx,p.wy,p.wz = 0.0,0.0,0.0
   local cfg=p.classic and whoop or sport
   p.shock=nil
+  p.boostCmd,p.boostGap=nil,0
   p.motor,p.hover,p.hoverRPM = idle,cfg.trim,cfg.hover
 end
 
@@ -90,7 +93,7 @@ local function level(x,y,z,tx,ty,tz,yaw,wx,wy)
   return u*k+x*yaw,v*k+y*yaw,w*k+z*yaw
 end
 
--- Keep the stick sample and rotor target fixed over the substeps.
+-- Keep the stick sample fixed over the substeps.
 -- Batch all substeps in registers, materialising the basis only for display.
 -- Return codes: 1 hard impact, 2 grounded with low throttle.
 local lowRail=idle+.125
@@ -100,6 +103,7 @@ local function integrate(p,dt,throttle,roll,pitch,yaw,steps,ground)
   if p.angle then
     tx,ty,tz=tilt(roll,pitch)
   else
+    local rpT=((p.maxRate or 680)-140)*rad
     cmdX=-rate(pitch,rpC,rpT)
     cmdY=rate(roll,rpC,rpT)
   end
@@ -107,10 +111,41 @@ local function integrate(p,dt,throttle,roll,pitch,yaw,steps,ground)
   cmdZ=yaw
   local cfg=p.classic and whoop or sport
   local cmdM = rpm(throttle,cfg.curve)
-  -- Extra motor thrust above hover. Bound with both the request and
-  -- actual rotor speed to keep a full cut identical to the old Whoop.
-  local punch=cmdM>cfg.hover and .05*cfg.thrust or nil
-  local nearRail = cmdM<lowRail or cmdM>.875
+  -- Arcade descent bias in world Z. The pilot can cancel it immediately by
+  -- returning to trim. A smooth knee keeps fine hover inputs unmodified.
+  local fall,climbBrake=0,0
+  if throttle<cfg.trim then
+    local u=throttle/cfg.trim
+    local cut=1-u*u
+    cut=cut*cut
+    fall=.068*(p.fall or 160)*cut
+    -- A reversible arcade control. No timer, stick-rate threshold or
+    -- velocity reset. This coefficient is in 1/s, not an RPM reduction.
+    climbBrake=.044*(p.cut or 100)*cut
+  end
+  -- Power scales the excess above weight at full collective. Blend that
+  -- adjustment in over the post-trim part of the thrust curve.
+  local punch=1.2*cfg.thrust*((p.power or 100)*cfg.excess-1)
+  local knee,slow,invCorner2=cfg.knee,cfg.slow*(p.grip or 100),cfg.invCorner2
+  -- Positive high-pass on requested RPM. Treat the whole trim region as
+  -- one level, seed from the first actual sample and cancel on a decrease.
+  -- Available headroom bounds the boost. Motor lag still follows it.
+  local ref=cmdM>cfg.start and cmdM or cfg.start
+  local prev=p.boostCmd
+  p.boostCmd=ref
+  local gap,decay,mean,gain=0
+  local boost=p.boost or 10
+  if boost>0 and prev and ref>cfg.start and ref>=prev then
+    gap=(p.boostGap or 0)+(ref-prev)
+    if gap>0 then
+      -- 75 ms high-pass, averaged over each substep. [2/2] Pade of
+      -- exp(-dt/tau) avoids relying on the firmware math library.
+      local q=dt/.075
+      mean=1/(1+.5*q+q*q/12)
+      decay=1-q*mean
+      gain=boost*cfg.burst*(1-cmdM)
+    end
+  end
   local h = dt*.5
   local hh = h*.5
   local cX,cY,cZ,cUp,cDown
@@ -177,9 +212,15 @@ local function integrate(p,dt,throttle,roll,pitch,yaw,steps,ground)
     local ax,ay,az=(ux+nx)*.5,(uy+ny)*.5,(uz+nz)*.5
     ux=nx  uy=ny  uz=nz
     a=a*n  b=b*n  c=c*n  d=d*n
-    -- Only a command near the rails can run out of collective headroom.
     local target=cmdM
-    if nearRail then
+    if gap>0 then
+      local high=gap*mean-.020
+      if high>0 then target=target+gain*high end
+      gap=gap*decay
+      if gap<.00001 then gap=0 end
+    end
+    -- Only a command near the rails can run out of collective headroom.
+    if target<lowRail or target>.875 then
       local demand=(abs(ex)+abs(ey)+abs(ez))*.005
       if demand>.125 then demand=.125 end
       if target<idle+demand then target=idle+demand
@@ -190,29 +231,50 @@ local function integrate(p,dt,throttle,roll,pitch,yaw,steps,ground)
     local mid=m+.5*dm
     m=m+dm
     -- Anisotropic quadratic air drag plus rotor-speed-dependent drag.
-    local speed=sqrt(vx*vx+vy*vy+vz*vz)
+    local planar=vx*vx+vy*vy
+    local speed=sqrt(planar+vz*vz)
     local drag=forward*speed+base+rotor*mid
     local side=lateral*speed*(vx*rx+vy*ry+vz*rz)
     local lift=thrust*mid*mid-(axial*speed-wind*mid)*(vx*ax+vy*ay+vz*az)
-    if punch and mid>hover then
-      local r=mid<cmdM and mid or cmdM
-      lift=lift+punch*(r-hover)*(r+hover)
+    -- Smooth excess thrust from actual rotor speed, including spool-down.
+    -- Both value and slope meet the ordinary thrust curve at hover.
+    if mid>hover then
+      local extra=mid-hover
+      lift=lift+punch*extra*extra*(mid+hover)/(extra+knee)
     end
-    local du=dt*(lift*ax-drag*vx-side*rx)
-    local dv=dt*(lift*ay-drag*vy-side*ry)
-    -- Apply vertical loading after motor lag, never a velocity reset.
-    -- The glide factor uses ground speed only, so a vertical dive cannot
-    -- create its own lift. The Whoop sheds horizontal speed as before.
+    -- Dampen slow drift equally in any horizontal direction. Fade out
+    -- continuously at speed so a fast pass still carries through a turn.
+    -- This never damps vertical motion or levels the craft in AIR.
+    local coast=drag+slow/(1+invCorner2*planar)
+    local du=dt*(lift*ax-coast*vx-side*rx)
+    local dv=dt*(lift*ay-coast*vy-side*ry)
+    -- Base vertical forces from the 1.10 model.
     local vertical=lift*az-drag*vz-side*rz-G
-    if mid<hover then
-      local gain=micro and whoopCut or sportCut/(1+.0095*(vx*vx+vy*vy))
-      vertical=vertical-(hover-mid)*gain
-    end
     if micro and vz<0 then
       -- Reduce only the damping due to sink. Retain tilted prop forces,
       -- sideways drag and spool-up.
       local zdrag=drag+lateral*speed*rz*rz+(axial*speed-wind*mid)*az*az
       vertical=vertical+.65*vz*zdrag
+    end
+    -- Blend in over the last 0.8 m/s of climb. Retain forward momentum
+    -- on fast passes and ease off in long dives. No change to XY forces,
+    -- motor response, attitude or gravity during a powered recovery.
+    if fall>0 and vz<.8 then
+      local extra=fall
+      if vz>0 then
+        local a=vz*1.25
+        extra=extra*(1-a*a*(3-2*a))
+      end
+      local carry=.18+.82/(1+planar/49)
+      vertical=vertical-extra*carry/(1+.0025*vz*vz)
+    end
+    -- Bleed only *positive* vertical velocity below trim. The extra
+    -- damping goes to zero at the apex, leaving the 1.11 sink law intact.
+    -- A fast entry keeps more of the arc. Midpoint integration reduces
+    -- frame-rate dependence during rapid stick changes.
+    if vz>0 and climbBrake>0 then
+      local k=climbBrake*(.60+.40/(1+planar*.01))
+      vertical=vertical-k*vz/(1+k*h)
     end
     local dr=dt*vertical
     x=x+dt*(vx+.5*du)  y=y+dt*(vy+.5*dv)  z=z+dt*(vz+.5*dr)
@@ -232,6 +294,7 @@ local function integrate(p,dt,throttle,roll,pitch,yaw,steps,ground)
   p.fx=xy-wl  p.fy=1-xx-zz  p.fz=fz
   p.ux=ux  p.uy=uy  p.uz=uz
   p.shock=shock
+  p.boostGap=gap
   p.motor=m
   return hit
 end

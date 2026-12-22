@@ -24,7 +24,7 @@ local THEME = 0
 -- A low output never proves disarm. The widget supplies its own ArmCH setting.
 local ARM_OUTPUT = 'ch5'
 local GAUGE = true    -- in flight the outer pairs fade first as average cell voltage falls
-local CELLS = { AIR65=1, SEEKER3=4, TITANX5=6 } -- model name in caps without punctuation
+local CELLS = {} -- standalone only, e.g. { QUAD=4 }. Use uppercase model names without punctuation.
 local WARN, CRIT = 350, 330 -- average centivolts, visual only. Adjust to match Solis.
 local LINK_LOW, LINK_BAD = 70, 40
 local ORDER = {'SW1','SW2','SW3','SW4','SW5','SW6'}

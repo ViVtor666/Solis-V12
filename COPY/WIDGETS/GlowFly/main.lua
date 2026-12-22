@@ -1,4 +1,4 @@
--- Solis • GlowFly | AfterGlow Simulator 1.02 • Community for the V12 Max
+-- Solis • GlowFly | AfterGlow Simulator 1.12 Alpha • Community for the V12 Max
 -- ARCADE only. Reads sticks and switches. It never changes model settings or RF.
 local root="/WIDGETS/GlowFly/"
 local function part(n)
@@ -14,6 +14,52 @@ local options={
   {"Arm",SWITCH,0},{"CrashFlip",SWITCH,0},
   {"Mute",BOOL,0},{"LiteSnd",BOOL,0},{"NoLED",BOOL,0},{"Angle",SWITCH,0}
 }
+-- Session-only trims. Keep existing community option positions.
+-- Label, state field, factory value, range, step, guidance.
+local trims={
+  {"POWER", "power", 100,70,130,5,"Sustained thrust above hover"},
+  {"GRIP",  "grip", 100,0,160,10,"Low-speed horizontal braking"},
+  {"BOOST", "boost", 10,0,20,1,"Kick on a quick throttle rise"},
+  {"RATE",  "maxRate", 680,400,1000,20,"AIR roll + pitch  /  deg per sec"},
+  {"CAM",   "cam", 0,0,65,5,"Tilt  /  Auto = Sport 30, Whoop 25"},
+  {"FALL",  "fall", 160,0,160,10,"Higher = faster descent at low throttle"},
+  {"CUT",   "cut", 100,0,160,10,"Higher = less rise after throttle cut"}
+}
+local function applyTrim(p,k,value)
+  p[trims[k][2]]=value
+  if k==5 then
+    p.camCos,p.camSin=nil,nil
+    if value>0 then
+      p.camCos,p.camSin=math.cos(value*.01745329252),math.sin(value*.01745329252)
+    end
+  end
+end
+local function menu(w)
+  local rect,text,RGB=lcd.drawFilledRectangle,lcd.drawText,lcd.RGB
+  local ink,amber,mint=RGB(16,14,40),RGB(255,173,98),RGB(87,255,229)
+  local pale,soft=RGB(255,243,217),RGB(176,196,237)
+  rect(0,0,320,240,ink)
+  text(12,6,"AFTERGLOW   /   TUNING",amber+SMLSIZE)
+  text(249,6,w.p.classic and "WHOOP" or "SPORT",mint+SMLSIZE)
+  for i=1,#trims do
+    local opt=trims[i]
+    local y=26+(i-1)*19
+    local value=w.p[opt[2]]
+    local active=w.tuning==i
+    local fg=active and mint or soft
+    if active then rect(6,y,308,18,RGB(48,36,88)) end
+    text(13,y+1,opt[1],fg+SMLSIZE)
+    rect(97,y+8,132,3,RGB(104,77,142))
+    local k=math.floor((value-opt[4])*132/(opt[5]-opt[4])+.5)
+    if k>0 then rect(97,y+8,k,3,fg) end
+    rect(96+k,y+5,3,9,active and amber or pale)
+    text(249,y+1,i==5 and value==0 and "AUTO" or tostring(value),pale+SMLSIZE)
+  end
+  text(12,164,trims[w.tuning][7],mint+SMLSIZE)
+  rect(10,189,300,1,RGB(91,61,124))
+  text(12,194,"TUNE  Row      PREV / NEXT  Adjust",soft+SMLSIZE)
+  text(12,215,"RESET  Default     PAUSE  Done",pale+SMLSIZE)
+end
 local function stop(w)
   if w.motor then w.motor.stop() end
   if w.lights then w.lights.stop() end
@@ -31,6 +77,10 @@ local function update(w,opts)
   w.last,w.arm,w.drive,w.paused=-1,0,0,false
   w.noSticks=opts.NoSticks==1 or opts.NoSticks==true
   w.p.classic=opts.Whoop==1 or opts.Whoop==true
+  if not w.p.power then
+    for k=1,#trims do applyTrim(w.p,k,trims[k][3]) end
+  end
+  w.hasPause=(opts.Pause or 0)~=0
   w.free=opts.FreeOnly==1 or opts.FreeOnly==true
   w.armId,w.flipId,w.angleId=opts.Arm or 0,opts.CrashFlip or 0,opts.Angle or 0
   -- Air is selected whenever neither mode is active.
@@ -107,6 +157,7 @@ local function poll(w,initial)
   return action
 end
 local function reset(w,now,manual)
+  w.tuning=nil
   local a=w.city.pads[w.pad]
   w.impact.cancel(w.p)
   w.arm,w.drive,w.resume,w.localPad=0,0,false,false
@@ -154,7 +205,7 @@ local function setup(w,title,detail)
   lcd.drawFilledRectangle(0,0,320,240,bg)
   lcd.drawFilledRectangle(14,16,4,13,gold)
   text(25,14,"AFTERGLOW   /   SETUP",gold)
-  text(265,14,"1.02",white)
+  text(265,14,"1.12",white)
   lcd.drawFilledRectangle(14,46,292,60,card)
   lcd.drawFilledRectangle(14,46,3,60,mint)
   text(25,56,title,mint)
@@ -199,6 +250,26 @@ local function advance(w,now)
   if restart then reset(w,now) return end
   local arm,flip=getSwitchValue(w.armId),w.flipId~=0 and getSwitchValue(w.flipId) or false
   local angle=w.angleId~=0 and getSwitchValue(w.angleId) or false
+  if w.tuning then
+    -- No ARM or Turtle transitions can queue behind the panel.
+    if arm or flip or key==4 then reset(w,now) return end
+    if key==6 then w.tuning=w.tuning%#trims+1
+    elseif key==1 or key==2 or key==5 then
+      local k=w.tuning
+      local opt=trims[k]
+      local v=w.p[opt[2]]
+      if k==5 and v==0 then v=w.p.classic and 25 or 30 end
+      if key==1 then v=opt[3] else v=v+(key==2 and opt[6] or -opt[6]) end
+      applyTrim(w.p,k,min(opt[5],max(opt[4],v)))
+    end
+    w.last=now
+    return
+  end
+  if key==4 and w.state<2 and w.arm==0 and not arm and not flip
+    and not w.localPad and t<.05 then
+    w.tuning,w.last=1,now
+    return
+  end
   if key then
     if key==4 then
       if w.state>=2 then
@@ -305,7 +376,7 @@ local function advance(w,now)
       else
         w.arm,w.state=1,1
         w.localPad=w.settled or w.localPad
-        p.motor=.09
+        p.motor,p.boostCmd=.09,nil
       end
     end
   end
@@ -424,6 +495,8 @@ local function refresh(w,event)
     if mod then
       w[key=="physics" and "engine" or key]=mod
       if key=="impact" and w.city.prepare then w.city.prepare() end
+      if key=="course" and w.city.extend then w.city.extend() end
+      if key=="motor" and w.city.indexSouth then w.city.indexSouth() end
       w.stage=w.stage+1
     end
     msg(w,(mod and "Loading  /  " or "Check install  /  ")..key)
@@ -432,6 +505,7 @@ local function refresh(w,event)
   local now=getTime()
   advance(w,now)
   if w.last<0 then stop(w) msg(w,"Check stick inputs") return end
+  if w.tuning then menu(w) return end
   if w.arm~=0 and not w.paused and not w.pauseChanged and not w.mute then
     w.motor.run(w,now)
   else w.motor.stop() end

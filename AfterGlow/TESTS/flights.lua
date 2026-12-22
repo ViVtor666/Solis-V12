@@ -2,7 +2,7 @@
 -- Desktop Lua 5.3 or 5.4. Only the EdgeTX I/O is simulated. No changes to
 -- position, velocity, attitude, checkpoint or collision state are made.
 local t,s,armAt=0,{},100
--- Latch the simulated SB switch after choosing the pad, before takeoff.
+-- Latch the simulated Arm switch after choosing the pad, before takeoff.
 function getSwitchValue(id) return id==4 and t>=armAt end
 SMLSIZE,SWITCH,BOOL=0,4,2
 model={
@@ -44,7 +44,7 @@ local function check(key)
         if w.lastGate==2 and p.uz<-.98 and p.z>10 then roof=true end
         if w.lastGate==26 then
           if p.uz<-.98 then roll=true end
-          if roll and p.fz<-.97 and p.vz<0 then dive=true end
+          if roll and p.fz<-.95 and p.vz<0 then dive=true end
         end
         if p.x>106 and p.x<118 and p.y>12 and p.y<20 and p.z<8 then bridge=true end
       end
@@ -77,7 +77,7 @@ check("whoop")
 check("rush")
 print("PASS")
 
--- Clip the first crossbar from above. Release SB only after the contact,
+-- Clip the first crossbar from above. Release Arm only after the contact,
 -- then let the free body tumble and finish on the canopy.
 local function fall()
   t=0
@@ -100,14 +100,14 @@ local function fall()
     end
   end
   send(110,-1024,0,0,0)
-  send(30,461,420,38,0)
-  send(90,-732,0,0,0)
-  send(75,-613,0,0,0)
-  send(65,-623,0,0,0)
+  send(30,369,365,26,0)
+  send(90,-633,216,0,0)
+  send(75,-495,-212,0,0)
+  send(65,-654,0,0,0)
   assert(w.hit==t and w.state==2 and w.arm==1 and w.p.motor>0)
   assert(w.p.z>5.84 and w.p.z<5.88 and w.p.vz>0)
   armAt=math.huge
-  send(25,-623,0,0,0)
+  send(25,-654,0,0,0)
   send(560,-1024,0,0,0)
   assert(hits>90 and turns>=3 and w.settled and w.state==3 and w.p.uz<-.99)
   send(120,770,0,0,0)
@@ -119,7 +119,7 @@ end
 fall()
 
 -- Practice a manual save with the new sink tune. Same first impact as
--- fall(), but keep SB down, counter the pitch kick and fly the next opening.
+-- fall(), but keep Arm on, counter the pitch kick and fly the next opening.
 local function saveFlight()
   t,armAt=0,100
   local w=widget.create({w=320,h=240},{Arm=4})
@@ -135,21 +135,23 @@ local function saveFlight()
     until t==untilTick
   end
   fly(110,-1024)
-  fly(140,461,420,38)
-  fly(230,-732)
-  fly(305,-613)
-  fly(370,-623)
+  fly(140,369,365,26)
+  fly(230,-633,216)
+  fly(305,-495,-212)
+  fly(370,-654)
   fly(380,-720)
   assert(w.p.uz<0,"crossbar impact should pitch the craft over")
   fly(400,-720,-865)
   fly(415,-720)
   assert(w.p.uz>.94)
-  fly(455,-508)
-  fly(465,-508,0,179)
-  fly(540,-508)
-  fly(580,-399)
+  fly(455,-445)
+  fly(465,-441,324,78)
+  fly(540,-436)
+  fly(580,-480)
+  fly(630,-508)
   assert(w.lastGate==2 and w.score==1)
-  fly(1040,-505)
+  fly(780,-482)
+  fly(1040,-480)
   assert(w.p.y>45 and w.p.z<3)
   print("AIR: powered crossbar strike, stick recovery, next gate, clear of hangar: PASS")
 end

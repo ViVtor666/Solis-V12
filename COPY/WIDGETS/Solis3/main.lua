@@ -1,4 +1,4 @@
--- SOLIS / 4.1.3 Alpha · 12 themes   EdgeTX 320 x 240   Betaflight + ExpressLRS 3.x
+-- SOLIS / 4.3.1 · 12 themes   EdgeTX 320 x 240   Betaflight + ExpressLRS 3.x
 -- Derived from V12FlightTest 1.1 by Lucas Weakley (MIT). See LICENSE.txt.
 -- Rendered at native resolution. No changes to model, outputs or radio settings.
 local NAME = "Solis3"
@@ -689,7 +689,7 @@ local function bindPad(w)
           elseif map==id then w.padMapBound=true end
         end
         -- Observe reserved keys too so a group release cannot run another action.
-        keys[#keys+1]={id=id,key=i,latched=meta and meta.type==2,skip=reserved}
+        keys[#keys+1]={id=id,key=i,latched=meta and meta.type==2,momentary=meta and meta.type==1,skip=reserved}
       end
     end
   end
@@ -735,17 +735,25 @@ local function controls(w,d,sim)
   if d.test or d.fs or d.homeLost~=d.lost or (n and (n.finished==d.now or
       (n.active and n.run.t0==d.now))) then d.helpUntil,d.noteUntil=nil,nil end
   d.homeLost=d.lost
-  -- Observe the entire switch group so an SW4/5 press cannot fire the
-  -- release of another latched key. Neither key owns a widget shortcut.
-  if not k or k==4 or k==5 or sim or d.name=="SIM" then return end
+  if not k or sim or d.name=="SIM" then return end
+  -- Never hide the flight instruments on a live ARM, incl. a pending request.
+  if k==4 or k==5 then
+    if d.txArmOn or (not d.lost and (d.armed or (n and n.active))) then return end
+    if not d.lost and not d.fmDisarmed then
+      d.note,d.noteUntil="CHECK FM / DISARM",d.now+125
+      return
+    end
+  end
   local close=d.helpUntil and d.now<d.helpUntil
   d.keyFlash,d.keyAt=k,d.now
   d.helpUntil,d.noteUntil=nil,nil
   if k==6 then
     if not close then d.helpUntil=d.now+600 end
   elseif (k==2 or k==3) and not n then
+    w.aux=nil
     d.note,d.noteUntil="NAV ERR",d.now+140
-  elseif k==3 and not n.run then
+  elseif k==3 and not (n.pack or n.run) then
+    w.aux=nil
     d.note,d.noteUntil="NO FLIGHT",d.now+140
   else return k end
 end
@@ -766,6 +774,7 @@ local function create(zone,options,path)
   return w
 end
 local function update(w,options)
+  w.aux=nil
   w.options=options
   w.d.helpUntil,w.d.noteUntil,w.d.keyFlash=nil,nil,nil
   pcall(bindPad,w)
@@ -796,6 +805,8 @@ local function poll(w,now)
     local entering=w.modelKey~=modelKey
     if w.modelKey and entering then
       w.seenLink,w.noNavLink=nil,nil
+      resolve(w,now)
+      w.lastFM,w.fmAt,w.mode=nil,nil,nil
       d.labelArmAt=nil
       d.vista,d.helpUntil,d.noteUntil,d.keyFlash=nil,nil,nil,nil
       pcall(bindPad,w)
@@ -826,6 +837,7 @@ local function poll(w,now)
   local lq,lqFresh=num(w,"lq")
   d.lqFresh=lqFresh
   local rf=getRSSI and getRSSI()
+  d.stream=rf
   local up=lq~=nil and lq>0 and ((getRSSI and (rf or 0)>0) or (not getRSSI and lqFresh~=false))
   -- Latch real RX traffic even if RQly hasn't been discovered yet. A local
   -- ARM switch, a restored option or a stale RQly must never count as a link.
@@ -847,7 +859,8 @@ local function poll(w,now)
   d.rxFresh=(r1 and f1~=false and (not r2 or f2==false or r1>=r2) and r1) or (r2 and f2~=false and r2) or nil
   d.rf=up and num(w,"rf") or nil
   d.rate=RF_RATE[d.rf]
-  d.pwr=up and num(w,"power") or nil
+  d.pwr,d.pwrFresh=nil,nil
+  if up then d.pwr,d.pwrFresh=num(w,"power") end
   local fm,ff
   if up then fm,ff=read(w,"fm") end
   -- Do not show or animate a new ARM transition on a stale text sample.
@@ -885,6 +898,7 @@ local function poll(w,now)
     v,vfresh=num(w,"volts")
   end
   d.vFresh=vfresh~=false
+  d.zeroPack=up and d.vFresh and v and v>=0 and v<.5
   -- Betaflight CRSF Ptch is positive nose-down. Convert to nose-up
   -- before the camera transform, leaving bank and CamTilt unchanged.
   local raw=opt(w,"RawPitch",0)
@@ -980,7 +994,12 @@ local function poll(w,now)
       pcall(startNav,w)
     end
   end
-  if w.nav then navlib.poll(w,d) end
+  if w.nav then
+    navlib.poll(w,d)
+    if navlib.logLink then navlib.logLink(w,d) end
+  end
+  if w.aux and (d.test or d.fs or d.name=="SIM" or d.txArmOn or d.modelKey~=w.aux.key
+      or now<w.aux.start or (not d.lost and not d.fmDisarmed)) then w.aux=nil end
   if not d.lost then d.vista=nil end
   return d
 end
@@ -1303,20 +1322,19 @@ local function vistaTop(d)
   mask(icon.tx,292,8,ink)
   if d.tx and d.tx>0 then rect(295,11,max(1,round(d.tx*.11)),4,ink) end
 end
-local labels={"HOME","GPS","FLIGHT","--","--","HELP"}
+local labels={"HOME","GPS","FLIGHT","FINDER","LINK","HELP"}
 local function keyGuide(d,compact,page)
   if d.helpUntil and d.now<d.helpUntil then
-    local versionLabel="4.1.3 ALPHA"
     if compact then
       -- Keep the battery, link quality, arm status and warning lamps visible.
       rect(70,51,180,114,C.base)
       rect(70,51,180,1,C.rail)
       text(76,59,"QUICK KEYS",C.accent,ui)
-      text(244-width(versionLabel,ui),59,versionLabel,C.muted,ui)
+      text(244-width("4.3.1",ui),59,"4.3.1",C.muted,ui)
       for i=1,6 do
         local x=i<4 and 75 or 162
         local y=77+((i-1)%3)*26
-        local ink=i<4 and C.accent or i==6 and C.gold or C.muted
+        local ink=i<4 and C.accent or i==6 and C.gold or C.sea
         rect(x,y,83,22,C.panel)
         rect(x+3,y+3,15,16,ink)
         center(x+11,y+6,tostring(i),C.base,ui)
@@ -1329,6 +1347,21 @@ local function keyGuide(d,compact,page)
     if page then
       local top=page.map and 24 or 74
       rect(0,top,320,216-top,C.base)
+      if page.page==4 then
+        text(18,33,"SIGNAL",C.accent,ui)
+        text(89,33,"-50 dBm IS STRONGER THAN -80",C.text,ui)
+        text(18,50,"TRACE",C.accent,ui)
+        text(89,50,"8s HISTORY / NO BEARING",C.text,ui)
+        text(18,67,"LAST FIX",C.gold,ui)
+        text(89,67,"LAST RECORDED FLIGHT GPS",C.text,ui)
+      elseif page.page==5 then
+        text(18,33,"FLIGHT",C.accent,ui)
+        text(89,33,"LAST 30s BEFORE DISARM",C.text,ui)
+        text(18,50,"LOSS",C.red,ui)
+        text(89,50,"TELEMETRY INTERRUPTION",C.text,ui)
+        text(18,67,"GAP",C.amber,ui)
+        text(89,67,"MISSING SAMPLES",C.text,ui)
+      end
       if d.keyHint then center(160,85,"PRESS 6 TO CLOSE",C.muted,ui) end
     end
     -- Two rows of three correspond to the two banks around the speaker.
@@ -1337,13 +1370,13 @@ local function keyGuide(d,compact,page)
     rect(9,108,44,2,C.accent)
     rect(267,108,44,2,C.gold)
     text(18,117,"QUICK KEYS",C.accent,ui)
-    center(160,117,versionLabel,C.muted,ui)
+    center(160,117,"4.3.1",C.dim,ui)
     local name=titles[d.theme+1]
     text(302-width(name,ui),117,name,C.muted,ui)
     for i=1,6 do
       local x=17+(i-1)%3*97
       local y=i<4 and 135 or 166
-      local ink=i<4 and C.accent or i==6 and C.gold or C.muted
+      local ink=i<4 and C.accent or i==6 and C.gold or C.sea
       rect(x,y,92,26,C.panel)
       rect(x+4,y+4,17,18,ink)
       center(x+13,y+8,tostring(i),C.base,ui)
@@ -1418,8 +1451,8 @@ local function standby(n,d)
   floating(30,220,d.beforeLink and "NO LINK" or "TELEM LOST",C.amber,11)
   if not n then
     corner("NAV ERR",C.amber)
-  elseif n.finished and n.run then
-    local s="LAST  "..navlib.timer(n.run.seconds)
+  elseif n.pack or (n.finished and n.run) then
+    local s="LAST  "..navlib.timer((n.pack or n.run).seconds)
     floating(299-width(s,ui),220,s,C.accent,13)
     tri(305,222,305,230,310,226,C.black)
     tri(304,221,304,229,309,225,C.accent)
@@ -2571,6 +2604,51 @@ do
   end
 end
 
+-- Load the optional two-page renderer on the ground, only on demand.
+-- The flight state machine and all alerts keep running behind these views.
+local function openPage()
+  local module=loadScript(folder.."scope.lua","t")
+  if module then return module(text,width,ui,big,icon,bounded,center,readVista,navlib and navlib.clockDigits,navlib and navlib.fixDigits) end
+end
+local function showPage(w,d,k,ev)
+  if k==1 or k==2 or k==3 then w.aux=nil return end
+  local a=w.aux
+  if k and (not a or a.page~=k) then
+    local ok,lib=true,a and a.lib
+    if not lib then ok,lib=pcall(openPage) end
+    if not ok or type(lib)~="table" or not lib.draw or (k==5 and (not navlib or not navlib.logLink)) then
+      w.aux=nil
+      d.note,d.noteUntil="CHECK SCOPE / NAV",d.now+175
+      return
+    end
+    -- Hand off only a valid panorama. No stale telemetry from the other tool.
+    local art=a and a.art or nil
+    a={lib=lib,page=k,key=d.modelKey,start=d.now,map=true,art=art}
+    w.aux=a
+    local quiet=opt(w,"NoChime",0)
+    a.mute=(quiet==1 or quiet==true)
+    a.saved=k==5 and w.linkLog and w.linkLog.last~=nil
+    if w.nav then w.nav.down=nil end
+    for j=1,#w.pad.keys do
+      local b=w.pad.keys[j]
+      if b.key==k then a.switch=b end
+    end
+    k,ev=nil,nil
+  end
+  if not a then return end
+  if d.helpUntil and d.now<d.helpUntil then
+    a.pressed=nil
+    ev=nil
+  end
+  if not pcall(a.lib.draw,a,w,d,C,k,ev) then
+    w.aux=nil
+    d.note,d.noteUntil="SCOPE ERR",d.now+175
+    return
+  end
+  keyGuide(d,false,a)
+  return true
+end
+
 local function background(w)
   if w.pad then w.pad.t=nil end
   if not w.live then
@@ -2623,6 +2701,7 @@ local function refresh(w,event,touch)
     w.sim=nil
     if canRest and collectgarbage then pcall(collectgarbage,"collect") end
   end
+  if (action==4 or action==5 or w.aux) and showPage(w,d,action,event) then return end
   if w.nav and navlib.paint(w,d,C,event,touch,canRest,action) then
     keyGuide(d,false,w.nav)
     return

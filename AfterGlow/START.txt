@@ -1,4 +1,4 @@
-AfterGlow Simulator 1.02   /   V12 Max   /   Community
+AfterGlow Simulator 1.12 Alpha   /   V12 Max   /   Community
 
 1. Power off the aircraft and back up the SD card. Copy all eight Lua files
    from COPY/WIDGETS/GlowFly/ into /WIDGETS/GlowFly/ on the SD card.
@@ -15,6 +15,16 @@ AfterGlow Simulator 1.02   /   V12 Max   /   Community
    for at least 0.15 s and center roll and pitch. Wait for ARMED.
    At startup, after changing models or after an RF block, cycle Arm.
 
+6. From GATES, press Prev for ATRIUM, LOFT, TWINS and POLES in order.
+   You can also roll full left at the pad with Arm off, throttle low and
+   NoSticks off. Center the stick after each move.
+7. Bind Pause, Tune, Prev, Next and Reset. On a launch pad, turn Arm and
+   CrashFlip off and lower throttle below 5%. Pause opens TUNING. Tune
+   selects a row, Prev and Next adjust it, Reset restores that row and
+   Pause exits. FALL 160 sets descent and CUT 100 limits rise after a cut.
+   Changes last until the widget unloads. Pause in flight still pauses.
+   Outside TUNING, Tune switches between Sport and Whoop.
+
 See AfterGlow/README.md for the illustrated guide and AfterGlow/Meridian.png
 for the course map. SIM is a separate model for the Solis3 stick monitor.
 
@@ -26,4 +36,10 @@ for the course map. SIM is a separate model for the Solis3 stick monitor.
 起飛前先關閉 Arm 和 CrashFlip，收油到底，右桿回中。等 ARM AIR 或 ARM ANGLE
 再解鎖。只有手動 Reset 可保持 Arm 開啟，關閉 CrashFlip，油門低於 5% 至少
 0.15 秒，右桿回中，等 ARMED 再推油。剛開機、切換模型或解除 RF 阻擋後都要重撥 Arm。
+在 GATES 依次按 Prev 可到 ATRIUM、LOFT、TWINS 和 POLES。未開 NoSticks 時，
+也可在起點關閉 Arm、收油到底、將 Roll 向左打滿再回中。
+先綁定 Pause、Tune、Prev、Next 和 Reset。在起點關閉 Arm、CrashFlip，油門低於
+5% 時按 Pause 開啟 TUNING。Tune 選下一列，Prev 和 Next 調整，Reset 還原該列，
+Pause 離開。FALL 預設 160，控制下墜。CUT 預設 100，減少收油後繼續上衝的幅度。
+調整保留到 Widget 卸載。飛行時按 Pause 仍為暫停。調校頁外按 Tune 會切換機型。
 圖解見 AfterGlow/zh-TW.md。電腦搖桿面板使用另一個名為 SIM 的模型與 Solis3。

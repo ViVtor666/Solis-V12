@@ -153,8 +153,8 @@ end
 -- a full swept box for any displacement up to 16 m per axis.
 local floor=math.floor
 local bins,passages={},{}
-local function index(src,dst)
- for i=1,#src do
+local function index(src,dst,first)
+ for i=first or 1,#src do
    local b=src[i]
    for x=floor(b[1]/16)-1,floor(b[4]/16) do
      for y=floor(b[2]/16)-1,floor(b[5]/16) do
@@ -173,7 +173,135 @@ function city.prepare()
   index(city.gates,passages)
   city.prepare=nil
 end
-if ...~="defer" then city.prepare() end
+-- South Works. Same airspace, with a clear buffer south of Meridian.
+-- One unit = one metre. House parts are in BSP order within each row.
+local southernStart
+function city.extend()
+  city.extend=nil
+  southernStart=#city.solids+1
+  local houses,holes,poles={},{},{}
+  city.houses,city.holes,city.poles=houses,holes,poles
+  local function piece(x,y,z,u,v,w,kind,role,color)
+    local o=box(x,y,z,u,v,w,kind)
+    o[17],o[18]=role,color
+    return #city.items
+  end
+  -- The outer wall, opening score plane and frame all use one aperture.
+  local function house(x,y,l,d,h,r,entry,base,exit,theme,slots)
+    local b={x=x,y=y,l=l,d=d,h=h,r=r,theme=theme}
+    local no=#houses+1
+    houses[no]=b
+    local function facade(at,low,high,score)
+      local a=piece(x-l,at,0,x-r,at+.55,h,theme,1,theme)
+      piece(x+r,at,0,x+l,at+.55,h,theme,2,theme)
+      piece(x-r,at,high,x+r,at+.55,h,theme,3,theme)
+      if low>0 then piece(x-r,at,0,x+r,at+.55,low,theme,4,theme) end
+      holes[#holes+1]={2,at+.275,x-r,x+r,low,high,score}
+      return a
+    end
+    b.s=facade(y-d,0,entry,29+no*2)
+    b.n=facade(y+d-.55,base,exit,30+no*2)
+    b.w=piece(x-l,y-d+.55,0,x-l+.55,y+d-.55,h,theme,5,theme)
+    b.e=piece(x+l-.55,y-d+.55,0,x+l,y+d-.55,h,theme,5,theme)
+    if base>0 then
+      b.shelf=piece(x-l+.55,y+5,base-.7,x+l-.55,y+d-.55,base,5,6,theme)
+    end
+    b.roof=#city.items+1
+    local edge=y-d
+    for i=1,#slots do
+      local q=slots[i]
+      local lo,hi=y+q[1],y+q[2]
+      local a,bx=x+q[3],x+q[4]
+      piece(x-l,edge,h,x+l,lo,h+.7,5,7,theme)
+      piece(x-l,lo,h,a,hi,h+.7,5,8,theme)
+      piece(bx,lo,h,x+l,hi,h+.7,5,9,theme)
+      holes[#holes+1]={3,h+.35,a,bx,lo,hi,q[5]}
+      edge=hi
+    end
+    b.last=piece(x-l,edge,h,x+l,y+d,h+.7,5,10,theme)
+  end
+  house(-96,-172,11,18,8,3.8,5,0,5,2,{{-12,-4,-5,3,41},{4,12,-3,5,42}})
+  house(0,-164,12,11,10,4.5,6.6,0,6.6,1,{{-5,5,-5,5,43}})
+  house(96,-181,12,14,15,4,6.4,7.8,13.5,3,{{-6,5,-5,5,44}})
+  -- Each lane is an ordered sequence of non-overlapping Y slices.
+  -- A slice contains west-to-east objects separated by open vertical planes.
+  local function lane(x,b,rows)
+    b.rows=rows
+    for i=1,#rows do
+      local row=rows[i]
+      row.north=row[1]+(row[2] and 0 or b.d)
+      if row[2] then
+        for j=2,#row do
+          local a=row[j]
+          local l=x+a[1]
+          local at=row[1]
+          local h,width=a[2],a[3]
+          if width then
+            row[j]=piece(l-width/2,at-a[4]/2,0,l+width/2,at+a[4]/2,h,a[5] or 1,11,b.theme)
+          else
+            local w=h>18 and .6 or .44
+            row[j]=piece(l-w,at-w,0,l+w,at+w,h,4,12,b.theme)
+            poles[#poles+1]=row[j]
+          end
+          row.north=max(row.north,city.items[row[j]][5])
+        end
+      end
+    end
+  end
+  lane(-96,houses[1],{
+    {-228,{-26,12,15,10,2},{23,9,13,10,1}},
+    {-204,{-13,16},{14,11}}, {-172},
+    {-140,{-23,4,18,14,2},{17,3,12,14,3}},
+    {-121,{-27,10,12,18,1},{-14,6,14,18,2},{13,6,12,18,2},{25,10,12,18,3}},
+    {-99,{-9,22},{13,15}}
+  })
+  lane(0,houses[2],{
+    {-231,{-30,16,16,16,2},{32,13,14,16,3}},
+    {-206,{-21,18},{23,14}},
+    {-187,{-28,3,20,14,3},{24,2,14,14,1}}, {-164},
+    {-142,{-23,4,15,14,1},{27,5,13,14,2}},
+    {-120,{-13,13},{13,21}}, {-103,{0,28}}, {-85,{-14,22},{14,15}}
+  })
+  lane(96,houses[3],{
+    {-233,{-20,11,18,12,2},{18,8,17,12,1}},
+    {-210,{-12,24},{17,15}}, {-181},
+    {-150,{-18,7,16,20,1},{19,7,18,20,2}},
+    {-133,{-23,13,12,14,2},{-12,9,10,14,1},{18,9,16,14,3}},
+    {-112,{-12,19},{16,26}}, {-93,{-25,7,18,13,3},{20,11,20,13,2}}
+  })
+  local pads=city.pads
+  pads[6]={0,-135,.18,0,"POLES"}
+  pads[7]={-96,-213,.18,0,"TWINS"}
+  pads[8]={96,-214,.18,0,"LOFT"}
+  pads[9]={0,-199,.18,0,"ATRIUM"}
+end
+function city.indexSouth()
+  index(city.solids,bins,southernStart)
+  city.indexSouth=nil
+end
+-- Frame-centre crossings only. Identical clearance for either direction.
+local function southPass(x,y,z,u,v,w,whoop)
+  local margin=whoop and .056 or .14
+  local slots=city.holes
+  local best,id,dir=2
+  for i=1,#slots do
+    local b=slots[i]
+    local a,c,d,f=y,v,z,w
+    if b[1]==3 then a,c,d,f=z,w,y,v end
+    local plane=b[2]
+    if (a<plane)~=(c<plane) then
+      local t=(plane-a)/(c-a)
+      local q=x+(u-x)*t
+      local k=d+(f-d)*t
+      if t<best and q>b[3]+margin and q<b[4]-margin and k>b[5]+margin and k<b[6]-margin then
+        best,id,dir=t,b[7],c>a and 1 or -1
+      end
+    end
+  end
+  if id then return id,best,dir end
+end
+
+if ...~="defer" then city.prepare() city.extend() city.indexSouth() end
 for i,b in ipairs(city.gates) do
   b[15]=i<=5 and i or i+1  -- score 6 reserved for the hangar roof
   b[16]=b[7]==6 and b[2] or b[1]
@@ -232,6 +360,7 @@ function city.contact(x,y,z,p)
 end
 function city.pass(x,y,z,p)
   local u,v,w=p.x,p.y,p.z
+  if (y< -138 or v< -138) and (y> -207 or v> -207) then return southPass(x,y,z,u,v,w,p.classic) end
   local g=query(passages,city.gates,x,y,u,v)
   for i=1,g and #g or 0 do
     local b=g[i]

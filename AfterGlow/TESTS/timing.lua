@@ -49,7 +49,8 @@ for dt=1,24 do
  end
 end
 print('Mixed-axis test vs 10 ms reference, max position m and up-axis deg', maxPosition,maxAngle)
-assert(maxPosition<.02 and maxAngle<.06)
+-- With CUT and BOOST active, require less than 4 cm across all 24 frame intervals.
+assert(maxPosition<.04 and maxAngle<.06)
 -- Confirm a time spike still hits a thin gate post even if both frame
 -- endpoints sit well outside the thickness of the gate.
 for _,dt in ipairs({5,9,11,14,16,20,24}) do

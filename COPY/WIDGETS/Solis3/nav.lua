@@ -1,4 +1,4 @@
--- SOLIS 4.1.2 | Read-only instrument pages. No writes to model, radio or SD.
+-- SOLIS 4.3.1 | Read-only instrument pages. No writes to model, radio or SD.
 local text,width,ui,bounded,folder=...
 folder=folder or "/WIDGETS/Solis3/"
 local abs,min,max,floor,sqrt,cos,sin,rad,deg=math.abs,math.min,math.max,math.floor,math.sqrt,math.cos,math.sin,math.rad,math.deg
@@ -11,14 +11,24 @@ local function sensor(name)
   if f and f.id and f.id>0 then return f.id,f.unit end
 end
 local function resolve(n,t)
+  local g,k,h,b,v=n.gps,n.sats,n.alt,n.baro,n.spd
   n.ele=sensor("ele")
   n.gps=sensor("GPS")
   n.sats=sensor("Sats")
   n.spd,n.su=sensor("GSpd")
   n.hdg=sensor("Hdg")
   n.alt,n.au=sensor("GAlt")
-  if not n.alt then n.alt,n.au=sensor("Alt") end
-  n.lookup=t+340
+  n.baro,n.bu=sensor("Alt")
+  if g~=n.gps or k~=n.sats then
+    n.pre,n.valid,n.fixTime,n.sat,n.parkFM=nil,false,nil,nil,nil
+    n.gAt,n.bAt,n.speed,n.satAt=nil,nil,nil,nil
+    if n.active then n.run.breakPath,n.run.gpsGap=true,true end
+    if n.pack then n.pack.breakPath=true end
+  end
+  if v~=n.spd then n.speed,n.speedAt=nil,nil end
+  if h~=n.alt then n.gAt=nil end
+  if b~=n.baro then n.bAt=nil end
+  n.lookup=t+((n.gps and n.sats and n.spd and (n.alt or n.baro)) and 340 or 100)
 end
 local function init(w)
   local n={seq=0,lookup=0}
@@ -82,33 +92,70 @@ local function point(r,t,x,y)
   r.xs[i],r.ys[i],r.joins[i]=x,y,join
   r.breakPath=false
 end
-local function capture(n,r,t,home)
+-- GPS and FM are separate CRSF frames. Keep a short, disarmed-only
+-- reference. No pilot-lat, assumed takeoff at reconnect or midair rebase.
+local function forget(n)
+  n.parkFM,n.pre,n.gAt,n.bAt=nil,nil,nil,nil
+end
+local function parked(n,t)
+  return n.parkFM and t-n.parkFM<=150
+end
+local function readyHome(n,t)
+  return parked(n,t) and n.pre and t-n.pre<=150 and n.pLevel==n.parkLevel
+end
+local function takeoff(n,r,t)
+  -- Either GPS or FM can arrive first. Both must precede this ARM.
+  if readyHome(n,t) then
+    r.homeLat,r.homeLon=n.pLat,n.pLon
+    r.lat0,r.lon0,r.cosLat=n.pLat,n.pLon,111195*cos(rad(n.pLat))
+    if n.gAt and t-n.gAt<=150 then r.base,r.altID=n.gRef,n.alt
+    elseif n.gHeight then r.base,r.altID=n.gHeight,n.alt end
+    point(r,t,0,0)
+  end
+  -- A barometer has its own reference and does not need a horizontal fix.
+  -- Require a preflight DISARM, even when Alt is fresh on connection.
+  if not r.base and parked(n,t) then
+    if n.bAt and t-n.bAt<=150 and n.bLevel==n.parkLevel then
+      r.base,r.altID=n.bRef,n.baro
+    elseif n.bHeight then r.base,r.altID=n.bHeight,n.baro end
+  end
+end
+local function height(r,t,alt)
+  if alt then
+    r.height,r.heightAt=alt-r.base,t
+    r.maxAlt=max(r.maxAlt or 0,r.height)
+  elseif r.heightAt and t-r.heightAt>100 then r.height=nil end
+end
+local function capture(n,r,t)
   if not r.lat0 then
     r.lat0,r.lon0,r.cosLat=n.lat,n.lon,111195*cos(rad(n.lat))
-    if home then r.homeLat,r.homeLon,r.base=n.lat,n.lon,n.altitude end
   end
   local x,y=project(r,n.lat,n.lon)
   local distance=sqrt(x*x+y*y)
   if r.fixTime and t-r.fixTime>160 then r.breakPath=true r.gpsGap=true end
   r.x,r.y,r.lat,r.lon,r.fixTime=x,y,n.lat,n.lon,t
-  r.speed,r.course,r.sats=n.speed,n.course,n.sat
-  if r.speed then r.maxSpeed=max(r.maxSpeed or 0,r.speed) end
+  r.course,r.sats=n.course,n.sat
   if r.homeLat then
     r.dist=distance
-    r.maxDist=max(r.maxDist or 0,distance)
+    if not r.pack then r.maxDist=max(r.maxDist or 0,distance) end
     r.bearing=distance>=3 and (deg(math.atan(-x,-y))+360)%360 or nil
-    r.height=(n.altitude and r.base and n.altID==r.altID) and n.altitude-r.base or nil
-    if r.height then r.maxAlt=max(r.maxAlt or 0,r.height) end
   end
   r.span=max(r.span or 0,distance)
   point(r,t,x,y)
 end
 local function fix(n,t)
   local p,s=get(n.gps),get(n.sats)
-  n.sat=(number(s) and s>=0 and s<=99) and floor(s) or nil
-  if type(p)~="table" or not n.sat or n.sat<6 then return false end
+  -- nil = no fresh observation this poll. false = explicit invalid fix.
+  if s~=nil then
+    n.sat=(number(s) and s>=0 and s<=99) and floor(s) or nil
+    n.satAt=t
+    if not n.sat or n.sat<6 then return false end
+  elseif n.satAt and t-n.satAt>100 then n.sat=nil end
+  if p==nil then return nil end
+  if type(p)~="table" then return false end
   local a,b=p.lat,p.lon
   if not number(a) or not number(b) or abs(a)>=89.9 or abs(b)>180 or (a==0 and b==0) then return false end
+  if s==nil and (not n.sat or n.sat<6 or not n.satAt or t-n.satAt>50) then return nil end
   -- Quarantine a single syntactically valid but impossible coordinate jump.
   -- Do not connect across a telemetry gap or invent a substitute position.
   local r=n.active and n.run
@@ -119,54 +166,158 @@ local function fix(n,t)
     if dx*dx+dy*dy>lim*lim then return false end
   end
   n.lat,n.lon,n.fixTime=a,b,t
-  n.speed=velocity(get(n.spd),n.su)
-  n.altitude=elevation(get(n.alt),n.au)
-  n.altID=n.alt
-  local h=get(n.hdg)
-  n.course=(number(h) and h>=0 and h<=360 and n.speed and n.speed>=5) and h%360 or nil
   return true
 end
 local function begin(n,t)
   n.seq=n.seq+1
   n.run={t0=t,seq=n.seq,seconds=0,xs={},ys={},joins={},tail=0,count=0,
-         stride=50,volt={},vc=0,vs=50,nextV=t}
+         stride=50}
   if n.summary or n.partial then n.map=false end
   n.partial,n.footer,n.stats=nil,nil,nil
   n.rep=nil
   n.summary,n.active,n.finished,n.prepared=false,true,nil,nil
-  n.fixTime=nil
+  n.fixTime,n.valid,n.speed,n.speedAt=nil,false,nil,nil
+end
+local function sampleLQ(r,d,t)
+  -- One fresh sample per 100 ms bin. Drop missing bins, never fill them
+  -- with stale data or zero. Live alarms still consume the raw link data.
+  local bin=(t-r.t0)//10
+  if bin~=r.lqBin and d.lq and d.lqFresh~=false and d.lq>0 and d.lq<=100 then
+    r.lqBin=bin
+    r.lqCount=(r.lqCount or 0)+1
+    r.lqSum=(r.lqSum or 0)+d.lq
+    r.avgLQ=r.lqSum/r.lqCount
+  end
 end
 local function sample(r,d,t)
   local v=d.v
   if v and d.vFresh and v>=.5 and v<80 then
-    if r.vAt and t-r.vAt>150 then r.voltGap=true end
+    if r.vAt and t-r.vAt>150 then r.voltGap,r.skipV=true,true end
     r.vAt=t
     if not r.minV or v<r.minV then r.minV=v end
     if d.cv and (not r.minCV or d.cv<r.minCV) then r.minCV=d.cv end
     if t>=r.nextV then
       if r.vc>=80 then
-        for i=1,40 do r.volt[i]=min(r.volt[i*2-1],r.volt[i*2]) end
+        for i=1,40 do
+          local j=i*2
+          r.volt[i]=min(r.volt[j-1],r.volt[j])
+          r.cuts[i]=r.cuts[j-1] or r.cuts[j]
+        end
         r.vc,r.vs=40,r.vs*2
       end
       r.vc=r.vc+1 r.volt[r.vc]=v r.nextV=t+r.vs
+      r.cuts[r.vc],r.skipV=r.skipV,nil
     end
   end
-  if d.mah and d.mahFresh~=false then
-    if not r.mahStart and t-r.t0<=150 then r.mahStart=d.mah end
-    if r.lastMah and d.mah<r.lastMah then r.mahReset=true end
-    r.lastMah=d.mah
-    if r.mahStart and not r.mahReset then r.used=d.mah-r.mahStart else r.used=nil end
-  end
   if d.amps and d.ampsFresh~=false and d.amps>=0 and (not r.peak or d.amps>r.peak) then r.peak=d.amps end
-  if d.lq and d.lqFresh~=false and d.lq<=100 and (not r.minLQ or d.lq<r.minLQ) then r.minLQ=d.lq end
+  sampleLQ(r,d,t)
   if d.rxFresh and (not r.minRSSI or d.rxFresh<r.minRSSI) then r.minRSSI=d.rxFresh end
 end
+-- Pack time is elapsed time from first telemetry to the last observed sample.
+-- Keep this independent of the FC arm latch. A loss is never a disarm.
+local function capacity(p,x)
+  -- A confirmed counter restart (e.g. at re-arm) starts another delta.
+  -- Ignore a lone low reading, and don't charge an existing counter to us.
+  local old=p.lastMah
+  if not old then
+    p.lastMah,p.used=x,0
+  elseif x>=old then
+    p.used,p.lastMah,p.lower=p.used+x-old,x,nil
+  elseif x>2 and x>old*.40 then
+    p.lower=nil -- rounding jitter or a transient counter correction
+  elseif p.lower and x>=p.lower then
+    p.used,p.lastMah,p.lower=p.used+x,x,nil
+  else
+    p.lower=x
+  end
+end
+local function packTick(n,d,t,stalled)
+  local p=n.pack
+  local empty=d.zeroPack and not n.active and not d.armed
+  if d.lost or d.fs or empty or (d.lqFresh==false and not d.fmFresh and not (d.v and d.vFresh)) then
+    if p then
+      p.skipV=true
+      p.missing=p.missing or t
+      if empty then p.zeroAt=p.zeroAt or t end
+      if n.active then p.gap,p.breakPath,p.armedAt=true,true,nil end
+    end
+    return
+  end
+  local mah=d.mahFresh~=false and d.mah
+  local volts=d.vFresh and d.v
+  local new=not p
+  if p and p.recheck and t>p.recheck then p.recheck=nil end
+  if p and (p.missing or p.recheck) then
+    local dt=t-p.endAt
+    local baseM=p.missing and p.lastMah or p.refM
+    local baseV=p.missing and p.lastV or p.refV
+    local reset=mah and baseM and mah<baseM and (mah<=2 or mah<baseM*.20)
+    local rise=volts and baseV and volts>baseV*1.07
+    local usb=p.zeroAt and t-p.zeroAt>=50
+    -- A short ground dropout is not a fresh pack. On a long in-flight
+    -- outage, require a confirmed disarm and evidence of a power cycle.
+    if n.active then
+      new=d.fmDisarmed and dt>=800 and (reset or (rise and not mah))
+    elseif not d.armed and not d.txArmOn then
+      local long=p.missing and dt>=800
+      local continuing=mah and baseM and baseM>0 and mah>=baseM
+      new=usb or (reset and rise) or (long and not continuing)
+    end
+    if p.missing then
+      p.recheck,p.refM,p.refV=t+180,p.lastMah,p.lastV
+      p.missing,p.zeroAt=nil,nil
+      if not new then p.breakPath,p.gap=true,true end
+    end
+  end
+  if new then
+    p={t0=t,endAt=t,seconds=0,armCS=0,arms=0,xs={},ys={},joins={},tail=0,count=0,
+       stride=50,volt={},cuts={},vc=0,vs=50,nextV=t,pack=true}
+    if n.pack then
+      n.run,n.finished,n.active,n.summary,n.stats,n.partial=nil,nil,false,false,nil,nil
+      n.map,n.centered,n.footer=false,false,nil
+      forget(n)
+    end
+    n.pack=p
+  end
+  if stalled then p.breakPath,p.gap,p.skipV=true,true,true end
+  if n.active then
+    if p.armedAt and not stalled and d.fmFresh then p.armCS=p.armCS+(t-p.armedAt) end
+    p.armedAt=d.fmFresh and t or nil
+  end
+  p.endAt,p.seconds=t,(t-p.t0)//100
+  if volts then p.lastV=volts end
+  if mah then capacity(p,mah) end
+  sample(p,d,t)
+end
+local function packPosition(p,n,r,t,result,speed)
+  -- Navigation uses the current takeoff. Review uses one map projection
+  -- across the pack. Insert a path break between launches.
+  if result then
+    if not p.lat0 and r.homeLat then
+      p.homeLat,p.homeLon=r.homeLat,r.homeLon
+      p.lat0,p.lon0,p.cosLat=r.lat0,r.lon0,r.cosLat
+      point(p,t,0,0)
+    end
+    capture(n,p,t)
+    p.oldFix=false
+  elseif p.fixTime and t-p.fixTime>150 then
+    p.breakPath,p.gpsGap=true,true
+  end
+  if r.maxDist then p.maxDist=max(p.maxDist or 0,r.maxDist) end
+  if r.maxAlt then p.maxAlt=max(p.maxAlt or 0,r.maxAlt) end
+  if speed then p.maxSpeed=max(p.maxSpeed or 0,speed) end
+end
+
 local function poll(w,d)
   local n,t=w.nav,d.now
   if n.model and (n.model~=d.modelKey or t<n.tick) then n=init(w) w.nav=n end
   local stalled=n.tick and t-n.tick>200
   n.model,n.tick=d.modelKey,t
   if t>=n.lookup then resolve(n,t) end
+  if stalled or d.lost or d.fs or d.test or d.name=="SIM" then
+    forget(n)
+    n.speed,n.speedAt,n.satAt,n.sat,n.bHeight,n.gHeight=nil,nil,nil,nil,nil,nil
+  end
   -- The sign of a transmitter output does not prove the aircraft is armed.
   -- Only an explicit FC disarm can establish the parked switch level.
   local source=w.ids.armOut
@@ -219,14 +370,21 @@ local function poll(w,d)
   if not n.map or d.lost or d.fs or d.test or d.name=="SIM" then n.footer=nil end
   n.prevLost=d.lost
   if d.test or d.name=="SIM" then
-    n.pre,n.valid=nil,false
+    n.sat,n.valid=nil,false
     if n.active then n.run.gap=true n.run.breakPath=true end
+    if n.pack then n.pack.armedAt,n.pack.breakPath=nil,true end
     n.fixTime=nil
     return
   end
+  packTick(n,d,t,stalled)
+  local p=n.pack
   local ready=not d.lost and d.fmFresh and not d.fs
   local start=ready and d.armed and not n.active
-  if start then begin(n,t) end
+  if start then
+    begin(n,t)
+    p.arms,p.armedAt,p.breakPath=p.arms+1,t,true
+    p.recheck=nil
+  end
   local r=n.run
   if n.active and (stalled or d.lost or d.fs or (not ready and t-(n.seen or t)>150)) then
     r.gap,r.breakPath=true,true
@@ -235,29 +393,75 @@ local function poll(w,d)
   if n.active and ready and d.fmDisarmed then
     r.seconds=max(0,(t-r.t0)//100)
     r.endAt=t
-    r.oldFix=not n.valid or (r.fixTime and t-r.fixTime>150)
+    r.oldFix=not r.fixTime or not n.valid or t-r.fixTime>150
     n.summary,n.map,n.active,n.centered=true,false,false,false
     n.finished,n.stats=t,nil
+    p.armedAt,p.breakPath=nil,true
+    p.oldFix=not p.fixTime or not n.valid or t-p.fixTime>150 or p.fixTime<r.t0
   elseif n.active and not d.lost and not d.fs and d.armed then
-    sample(r,d,t)
+    sampleLQ(r,d,t)
     r.seconds=(t-r.t0)//100
   end
   if d.lost or d.fs then
-    n.fixTime,n.sat,n.pre,n.valid=nil,nil,nil,false
-  elseif n.gps and (start or not n.check or t-n.check>=10) then
-    n.check=t
-    n.valid=fix(n,t)
-    if n.valid then
-      if n.active then
-        if start then r.altID=n.altID end
-        capture(n,r,t,start and n.pre and t-n.pre<=120 and not stalled)
-      elseif ready and d.fmDisarmed then n.pre=t end
-    else
-      n.pre=nil
-      if n.active and r.fixTime and t-r.fixTime>150 then r.breakPath,r.gpsGap=true,true end
-    end
+    n.fixTime,n.sat,n.valid=nil,nil,false
+    return
   end
-  if n.active or (ready and not d.fmDisarmed) then n.pre=nil end
+  if d.fmDisarmed and not n.active then
+    -- The transmitter switch can change before the next FC mode frame.
+    -- Keep the old reference briefly without renewing it across that edge.
+    if not parked(n,t) or n.parkLevel==d.txArmOn then
+      if n.pre and n.pLevel~=d.txArmOn then n.pre,n.gAt=nil,nil end
+      if n.bAt and n.bLevel~=d.txArmOn then n.bAt=nil end
+      n.parkFM,n.parkLevel=t,d.txArmOn
+    end
+  elseif not n.active and not d.fmQuiet then
+    forget(n)
+  end
+  if not start and n.check and t-n.check<10 then return end
+  n.check=t
+  local result
+  if n.gps or n.sats then result=fix(n,t) end
+  if result==false then
+    n.valid,n.pre,n.gAt=false,nil,nil
+  elseif result then n.valid=true
+  elseif not n.fixTime or t-n.fixTime>100 then n.valid=false end
+  -- GPS components need not be fresh in the same poll. A short valid
+  -- fix window permits late readings, never a new coordinate or a new Home.
+  local speed=n.valid and velocity(get(n.spd),n.su)
+  if speed then n.speed,n.speedAt=speed,t
+  elseif not n.valid or not n.speedAt or t-n.speedAt>50 then n.speed=nil end
+  n.gHeight=n.valid and elevation(get(n.alt),n.au)
+  n.bHeight=n.baro and elevation(get(n.baro),n.bu)
+  if start then
+    takeoff(n,r,t)
+    forget(n)
+  end
+  if n.active then
+    if result then
+      local h=get(n.hdg)
+      n.course=(number(h) and h>=0 and h<=360 and n.speed and n.speed>=5) and h%360 or nil
+      capture(n,r,t)
+    elseif r.fixTime and t-r.fixTime>150 then
+      r.breakPath,r.gpsGap=true,true
+    end
+    r.speed=n.speed
+    if speed then r.maxSpeed=max(r.maxSpeed or 0,speed) end
+    if r.base then
+      local alt
+      if r.altID==n.alt then alt=n.gHeight
+      elseif r.altID==n.baro then alt=n.bHeight end
+      height(r,t,alt)
+    end
+    packPosition(p,n,r,t,result,speed)
+  elseif (d.fmDisarmed or d.fmQuiet) and (not parked(n,t) or n.parkLevel==d.txArmOn) then
+    -- A pending fix cannot be used until a matching disarm is observed.
+    if result then
+      if n.pLevel~=d.txArmOn then n.gAt=nil end
+      n.pre,n.pLat,n.pLon,n.pLevel=t,n.lat,n.lon,d.txArmOn
+    end
+    if n.gHeight and n.pre and n.pLevel==d.txArmOn then n.gAt,n.gRef=t,n.gHeight end
+    if n.bHeight then n.bAt,n.bRef,n.bLevel=t,n.bHeight,d.txArmOn end
+  end
 end
 
 local digits={[48]="\12\0\17\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\2\100\199\245\253\224\148\26\0\0\0\2\173\255\255\255\255\255\255\234\43\0\0\102\255\255\181\75\59\126\248\255\204\0\0\199\255\202\3\0\0\0\102\255\255\43\0\244\255\118\0\0\0\0\18\255\255\88\0\255\255\100\0\0\0\0\0\255\255\100\0\255\255\100\0\0\0\0\0\255\255\100\0\255\255\100\0\0\0\0\0\255\255\100\0\255\255\100\0\0\0\0\0\255\255\100\0\245\255\116\0\0\0\0\16\255\255\89\0\202\255\194\1\0\0\0\97\255\255\46\0\109\255\255\170\72\59\117\244\255\209\1\0\4\181\255\255\255\255\255\255\238\49\0\0\0\3\104\202\246\253\224\152\29\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",[49]="\12\0\17\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\45\255\255\255\255\100\0\0\0\0\0\0\151\255\255\255\255\100\0\0\0\0\0\14\243\255\152\255\255\100\0\0\0\0\0\107\255\254\34\255\255\100\0\0\0\0\0\213\255\182\0\255\255\100\0\0\0\0\63\255\255\76\0\255\255\100\0\0\0\0\76\136\131\3\0\255\255\100\0\0\0\0\0\0\0\0\0\255\255\100\0\0\0\0\0\0\0\0\0\255\255\100\0\0\0\0\0\0\0\0\0\255\255\100\0\0\0\0\0\0\0\0\0\255\255\100\0\0\0\0\0\0\0\0\0\255\255\100\0\0\0\0\0\0\0\0\0\255\255\100\0\0\0\0\0\0\0\0\0\255\255\100\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",[50]="\12\0\17\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\7\117\207\249\249\210\120\9\0\0\0\11\199\255\255\255\255\255\255\205\14\0\0\134\255\255\151\66\62\138\254\255\146\0\0\223\255\165\0\0\0\0\149\255\232\0\0\249\252\102\0\0\0\0\105\255\254\0\0\0\0\0\0\0\0\0\169\255\233\0\0\0\0\0\0\0\24\149\255\255\154\0\0\0\0\16\111\195\253\255\255\219\20\0\0\0\88\239\255\255\255\249\151\18\0\0\0\65\254\255\252\184\102\20\0\0\0\0\0\187\255\219\37\0\0\0\0\0\0\0\0\242\255\146\52\52\52\52\52\52\52\0\0\255\255\255\255\255\255\255\255\255\255\0\0\255\255\255\255\255\255\255\255\255\255\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",[51]="\12\0\17\0\0\0\0\0\0\0\0\0\0\0\0\0\0\168\255\255\255\255\255\255\255\255\100\0\0\168\255\255\255\255\255\255\255\255\100\0\0\34\52\52\52\52\52\103\255\255\100\0\0\0\0\0\0\21\155\254\255\201\40\0\0\0\0\0\110\239\255\219\86\1\0\0\0\0\0\0\255\255\182\50\8\0\0\0\0\0\0\0\255\255\255\255\244\131\2\0\0\0\0\0\255\255\255\255\255\255\127\0\0\0\0\0\0\0\3\46\210\255\231\0\0\171\172\69\0\0\0\0\106\255\254\0\0\233\255\159\0\0\0\0\141\255\232\0\0\152\255\255\151\67\60\131\252\255\148\0\0\18\211\255\255\255\255\255\255\213\18\0\0\0\12\124\211\249\250\213\130\14\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",[52]="\12\0\17\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\156\255\255\255\255\0\0\0\0\0\0\45\253\255\255\255\255\0\0\0\0\0\0\186\255\246\147\255\255\0\0\0\0\0\73\255\255\125\100\255\255\0\0\0\0\3\213\255\222\8\100\255\255\0\0\0\0\102\255\255\77\0\100\255\255\0\0\0\13\233\255\180\0\0\100\255\255\0\0\0\134\255\249\35\0\0\100\255\255\0\0\0\247\255\137\0\0\0\100\255\255\0\0\0\255\255\255\255\255\255\255\255\255\255\255\0\255\255\255\255\255\255\255\255\255\255\255\0\52\52\52\52\52\52\132\255\255\52\52\0\0\0\0\0\0\0\100\255\255\0\0\0\0\0\0\0\0\0\100\255\255\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",[53]="\12\0\17\0\0\0\0\0\0\0\0\0\0\0\0\0\0\100\255\255\255\255\255\255\255\255\120\0\0\100\255\255\255\255\255\255\255\255\120\0\0\100\255\255\52\52\52\52\52\52\24\0\0\100\255\255\0\0\0\0\0\0\0\0\0\100\255\255\0\9\46\38\2\0\0\0\0\100\255\255\106\243\255\255\225\82\0\0\0\100\255\255\255\255\255\255\255\253\67\0\0\100\255\255\218\45\7\81\244\255\191\0\0\0\0\0\0\0\0\0\134\255\244\0\0\147\148\60\0\0\0\0\105\255\253\0\0\232\255\157\0\0\0\0\166\255\225\0\0\151\255\255\141\62\66\151\255\255\142\0\0\19\216\255\255\255\255\255\255\212\16\0\0\0\14\130\213\250\250\213\131\14\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",[54]="\12\0\17\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\8\117\206\245\252\224\151\30\0\0\0\9\198\255\255\255\255\255\255\237\42\0\0\129\255\255\158\68\59\115\247\255\181\0\0\216\255\171\0\0\0\0\130\255\244\0\0\250\255\105\0\21\48\30\2\4\4\0\0\255\255\109\166\255\255\255\211\61\0\0\0\255\255\255\255\255\255\255\255\248\51\0\0\255\255\247\96\12\10\93\247\255\183\0\0\255\255\139\0\0\0\0\138\255\242\0\0\255\255\104\0\0\0\0\104\255\253\0\0\226\255\161\0\0\0\0\161\255\224\0\0\138\255\255\149\66\65\148\255\255\131\0\0\12\203\255\255\255\255\255\255\198\10\0\0\0\9\124\212\250\249\208\117\7\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",[55]="\12\0\17\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\255\255\255\255\255\255\255\255\255\100\0\0\255\255\255\255\255\255\255\255\255\100\0\0\52\52\52\52\52\52\67\255\255\100\0\0\0\0\0\0\0\0\130\255\251\35\0\0\0\0\0\0\0\23\244\255\155\0\0\0\0\0\0\0\0\146\255\250\30\0\0\0\0\0\0\0\31\249\255\149\0\0\0\0\0\0\0\0\160\255\247\25\0\0\0\0\0\0\0\42\253\255\142\0\0\0\0\0\0\0\0\174\255\244\22\0\0\0\0\0\0\0\54\255\255\134\0\0\0\0\0\0\0\0\173\255\242\18\0\0\0\0\0\0\0\0\239\255\145\0\0\0\0\0\0\0\0\0\255\255\103\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",[56]="\12\0\17\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\25\138\213\248\253\231\173\68\0\0\0\49\238\255\255\255\255\255\255\255\131\0\0\200\255\247\129\65\56\95\212\255\255\44\0\253\255\125\0\0\0\0\26\255\255\97\0\237\255\126\0\0\0\0\25\255\255\81\0\130\255\247\128\65\56\93\209\255\223\11\0\1\106\255\255\255\255\255\255\187\29\0\0\25\187\255\255\255\255\255\255\233\83\0\0\179\255\233\78\14\4\43\178\255\249\28\0\248\255\115\0\0\0\0\15\255\255\92\0\248\255\131\0\0\0\0\32\255\255\92\0\187\255\250\132\65\56\97\215\255\253\34\0\39\233\255\255\255\255\255\255\255\117\0\0\0\22\136\211\248\253\230\171\61\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",[57]="\12\0\17\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\8\120\209\248\250\211\124\10\0\0\0\13\204\255\255\255\255\255\255\205\14\0\0\141\255\255\143\66\64\143\255\255\141\0\0\228\255\155\0\0\0\0\155\255\227\0\0\254\255\103\0\0\0\0\103\255\253\0\0\239\255\156\0\0\0\0\156\255\255\0\0\167\255\255\148\64\62\143\255\255\255\0\0\31\232\255\255\255\255\255\231\255\255\0\0\0\27\159\234\253\226\115\101\255\255\0\0\44\44\18\0\0\0\0\108\255\250\0\0\241\255\138\0\0\0\0\180\255\216\0\0\172\255\249\119\59\69\162\255\255\127\0\0\35\233\255\255\255\255\255\255\197\8\0\0\0\26\146\221\252\246\206\114\7\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",[58]="\6\0\17\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\86\235\235\88\0\0\235\255\255\235\0\0\235\255\255\235\0\0\87\235\235\88\0\0\0\0\0\0\0\0\0\0\0\0\0\0\85\235\235\85\0\0\235\255\255\235\0\0\235\255\255\235\0\0\85\235\235\85\0\0\0\0\0\0\0\0\0\0\0\0\0",[43]="\11\0\17\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\100\255\255\0\0\0\0\0\0\0\0\100\255\255\0\0\0\0\0\0\52\52\132\255\255\52\52\52\0\0\0\255\255\255\255\255\255\255\255\0\0\0\255\255\255\255\255\255\255\255\0\0\0\0\0\100\255\255\0\0\0\0\0\0\0\0\100\255\255\0\0\0\0\0\0\0\0\100\255\255\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",[45]="\11\0\17\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\52\52\52\52\52\52\0\0\0\0\0\255\255\255\255\255\255\0\0\0\0\0\255\255\255\255\255\255\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",[46]="\6\0\17\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\85\235\235\85\0\0\235\255\255\235\0\0\235\255\255\235\0\0\85\235\235\85\0\0\0\0\0\0\0\0\0\0\0\0\0"}
@@ -320,14 +524,22 @@ local function status(d,C,battery,link)
   if d.noRescue then return "NO RESCUE",C.amber end
   if d.blocked then return "ARM BLOCK",C.amber end
 end
-local labels={"MIN PACK  V","MIN CELL  V","PEAK  A","MIN LQ  %","RSSI  dBm","USED  mAh","RANGE  m","MAX ALT  m","TOP  KM/H"}
+local labels={"MIN PACK  V","MIN CELL  V","PEAK  A","AVG LQ  %","RSSI  dBm","USED  mAh","RANGE  m","MAX ALT  m","TOP  KM/H"}
+-- Replace only the baked LQ caption on 4.1.3 report bitmaps.
+local inkLQ={[0]=rgb(0x06121d),[1]=rgb(0x03181f),[2]=rgb(0x16150e),
+  [3]=rgb(0x091c33),[5]=rgb(0x160e12),[6]=rgb(0x0b150d),[7]=rgb(0x071a23),
+  [8]=rgb(0x151a2f),[9]=rgb(0x200d1a),[11]=rgb(0x17132e),[12]=rgb(0x0e2138),
+  [13]=rgb(0x251528)}
 local function report(n,d,C)
-  local r=n.run
+  local r=n.pack or n.run
   if not picture(n,d.theme,"rep",0,0,320,240) then
     rect(0,0,320,240,C.base)
     text(10,7,"FLIGHT SUMMARY",C.accent,ui)
     for i=0,8 do text(10+i%3*106,78+i//3*40,labels[i+1],C.muted,ui) end
     text(10,224,"PITCH UP / CLOSE",C.accent,ui)
+  else
+    rect(9,117,82,15,inkLQ[d.theme] or C.panel)
+    text(10,119,labels[4],C.muted,ui)
   end
   if n.stats then
     -- Replace labels baked into the report bitmap while the clock is running.
@@ -338,11 +550,18 @@ local function report(n,d,C)
   end
   local clock=timer(r.seconds)
   text(9,#clock<=5 and 23 or 30,clock,C.text,#clock<=5 and clockDigits or digits)
-  text(10,55,bounded(d.name,128),C.pale,ui)
+  if #clock<=5 then text(113,38,"PACK",C.accent,ui) end
+  local label=bounded(d.name,97)
+  local at=310-width(label,ui)
+  rect(at-5,5,315-at,19,C.head)
+  rect(at-5,5,2,19,C.gold)
+  text(at,9,label,C.muted,ui)
+  local sub=min(999,r.arms or 0)..(r.arms==1 and " ARM  " or " ARMS  ")..timer((r.armCS or 0)//100)
+  text(10,55,sub,C.pale,ui)
   metric(10,93,r.minV,C.text,"%.2f")
   metric(116,93,r.minCV,C.text,"%.2f")
   metric(222,93,r.peak,C.text,"%.1f")
-  metric(10,133,r.minLQ,C.text)
+  metric(10,133,r.avgLQ,C.text)
   metric(116,133,r.minRSSI,C.text)
   metric(222,133,r.used,C.text)
   if r.lat then
@@ -354,8 +573,9 @@ local function report(n,d,C)
     -- Without GPS, use the same region for a bounded history of real pack readings.
     rect(0,156,320,59,C.head)
     text(10,161,"PACK  V",C.accent,ui)
-    right(310,161,"NO GPS",C.dim)
-    if r.vc>1 and not r.gap and not r.voltGap then
+    if r.maxAlt then right(310,161,"MAX ALT "..round(r.maxAlt).."m",C.accent)
+    else right(310,161,"NO GPS",C.dim) end
+    if r.vc>1 then
       local lo,hi=r.volt[1],r.volt[1]
       for j=2,r.vc do lo=min(lo,r.volt[j]) hi=max(hi,r.volt[j]) end
       text(10,179,fmt("%.2f",hi),C.pale,ui)
@@ -366,7 +586,7 @@ local function report(n,d,C)
         local u=66+round(242*(j-1)/(r.vc-1))
         local v=207-round((r.volt[j]-lo)*g)
         rect(u,v,2,209-v,C.rail)
-        if x then lcd.drawLine(x,y,u,v,SOLID,C.accent) end
+        if x and not r.cuts[j] then lcd.drawLine(x,y,u,v,SOLID,C.accent) end
         x,y=u,v
       end
     else
@@ -385,7 +605,7 @@ local function report(n,d,C)
     local a,ink=armLabel(d,C)
     right(310,224,s or a,c or ink)
   else
-    right(310,224,s or "END DISARMED",c or C.muted)
+    right(310,224,s or (d.zeroPack and "PACK OFF" or "PACK LIVE"),c or C.muted)
   end
 end
 local function arrow(x,y,angle,r,col,outline)
@@ -463,17 +683,17 @@ local function level(raw,last,since,t)
 end
 local function navFooter(n,d,C,frozen)
   -- Recalled tracks must not mix live values from another battery into
-  -- a flight record. Label the recorded minima and retain the live warning.
+  -- a flight record. Label the recorded statistics and retain the live warning.
   if frozen then
-    local r=n.run
+    local r=n.pack or n.run
     local s,c=status(d,C)
     local v=r.minCV and fmt("%.2fV/c",r.minCV) or r.minV and fmt("%.2fV",r.minV) or "--"
-    local q=r.minLQ and (round(r.minLQ).."%") or "--"
+    local q=r.avgLQ and (round(r.avgLQ).."%") or "--"
     rect(0,216,320,1,C.edge)
     rect(0,217,320,23,C.head)
     text(8,223,"MIN "..v,C.text,ui)
-    text(104,223,"MIN LQ "..q,C.muted,ui)
-    right(311,223,s or "END DISARMED",c or C.accent)
+    text(104,223,"AVG LQ "..q,C.muted,ui)
+    right(311,223,s or (d.zeroPack and "PACK OFF" or "PACK LIVE"),c or C.accent)
     return
   end
   local t=d.now
@@ -528,8 +748,8 @@ local function navFooter(n,d,C,frozen)
 end
 local function map(n,d,C)
   -- Includes offline MapKey/ENTER recall, even without the report open.
-  local frozen=n.summary or (d.lost and n.finished~=nil and not n.active and n.run~=nil)
-  local r=(n.active or frozen) and n.run or nil
+  local frozen=n.summary or (d.lost and not n.active and n.pack~=nil)
+  local r=frozen and (n.pack or n.run) or n.active and n.run or nil
   local p=r or n
   local age=p.fixTime and max(0,((frozen and r.endAt or d.now)-p.fixTime)//100)
   local valid=age and not d.lost and n.valid and d.now-p.fixTime<=150 and not frozen
@@ -554,19 +774,52 @@ local function map(n,d,C)
     elseif not r.homeLat then text(11,34,"NO HOME",C.amber,ui)
     elseif frozen then text(11,34,"FINAL",C.muted,ui) end
   else
-    local msg=(not n.gps and "NO GPS") or (frozen and "NO FIX") or (valid and "GPS READY") or "WAIT FIX"
+    local msg=(frozen and "NO FIX") or (not n.gps and "NO GPS") or
+      (not n.sats and "NO SAT SRC") or (not r and readyHome(n,d.now) and "HOME READY")
+      or (valid and "GPS READY") or "WAIT FIX"
     rect(45,99,116,23,C.head)
     text(103-width(msg,ui)//2,105,msg,valid and C.accent or C.muted,ui)
+    if not r and valid then
+      local alt=(n.gAt and d.now-n.gAt<=150) or (n.bAt and d.now-n.bAt<=150)
+      local note=not parked(n,d.now) and "CHECK FM" or not alt and not n.speed and "NO ALT/SPD"
+          or not alt and "NO ALT" or not n.speed and "NO GSPD" or "ALT + SPD OK"
+      rect(45,125,116,19,C.head)
+      text(103-width(note,ui)//2,129,note,note=="ALT + SPD OK" and C.accent or C.amber,ui)
+    end
   end
-  side(28,"HOME  m",ok and r and r.dist,C.text,C)
-  side(70,"REL ALT  m",ok and r and r.height,C.text,C)
-  side(112,"SPEED KM/H",ok and p.speed,C.text,C,"%.1f")
-  local br=ok and r and r.bearing
-  side(154,"TO HOME",br and round(br)%360,C.gold,C)
-  if br then
-    local x=213+12*#tostring(round(br)%360)+2
-    rect(x,173,5,5,C.gold) rect(x+1,174,3,3,C.panel)
-    arrow(295,176,br,10,C.gold,C.black)
+  if not r then
+    -- Preflight diagnostics use actual samples, not dummy Home metrics.
+    side(28,"RSSI  dBm",d.rxFresh,C.text,C)
+    local g=valid and n.gAt and d.now-n.gAt<=150 and n.gRef
+    local b=n.bAt and d.now-n.bAt<=150 and n.bRef
+    side(70,g and "GALT  m" or "ALT  m",g or b,C.text,C)
+    side(112,"SPEED KM/H",valid and n.speed,C.text,C,"%.1f")
+    side(154,"FIX AGE  s",age,C.gold,C)
+  else
+    if frozen then
+      side(28,"RANGE  m",r.maxDist,C.text,C)
+      side(70,"MAX ALT  m",r.maxAlt,C.text,C)
+      side(112,"TOP KM/H",r.maxSpeed,C.text,C,"%.1f")
+    else
+      side(28,"HOME  m",ok and r.dist,C.text,C)
+      local ht=not d.lost and r.heightAt and d.now-r.heightAt<=100
+          and (ok or r.altID==n.baro) and r.height
+      side(70,"REL ALT  m",ht,C.text,C)
+      side(112,"SPEED KM/H",ok and r.speed,C.text,C,"%.1f")
+    end
+    local multi=frozen and (r.arms or 0)>1
+    local br=(ok or frozen) and r.bearing
+    if (ok or frozen) and r.dist and r.dist<3 then
+      -- Near the origin, a tiny GPS error can flip a bearing by 180 degrees.
+      side(154,frozen and "LAST DIST m" or "NEAR H  m",r.dist,C.gold,C,"%.1f")
+    else
+      side(154,(frozen and not ok) and "LAST BRG" or multi and "TO START" or "TO HOME",br and round(br)%360,C.gold,C)
+      if br then
+        local x=213+12*#tostring(round(br)%360)+2
+        rect(x,173,5,5,C.gold) rect(x+1,174,3,3,C.panel)
+        if ok then arrow(295,176,br,10,C.gold,C.black) end
+      end
+    end
   end
   if age then
     local lbl=frozen and ("FIX "..timer((r.fixTime-r.t0)//100)) or valid and "GPS" or (min(99999,age).."s AGO")
@@ -945,7 +1198,7 @@ local function paint(w,d,C,event,touch,canRest,action)
   if d.test or d.fs then return false end
   local tap=event and ((EVT_TOUCH_TAP and event==EVT_TOUCH_TAP) or
     (EVT_VIRTUAL_ENTER and event==EVT_VIRTUAL_ENTER) or (EVT_ENTER_BREAK and event==EVT_ENTER_BREAK))
-  if canRest and tap and not action and n.linkEdge~=d.now and n.finished and n.run and not n.map and not n.summary then
+  if canRest and tap and not action and n.linkEdge~=d.now and n.pack and not n.active and not n.map and not n.summary then
     n.summary,n.centered,tap=true,false,false
   end
   local sw=not w.padMapBound and w.options and w.options.MapKey or 0
@@ -967,12 +1220,14 @@ local function paint(w,d,C,event,touch,canRest,action)
     return false
   elseif action==2 then
     n.map,n.stats,n.partial=true,nil,nil
-    if d.lost and n.finished and n.run and not n.active then
+    if d.lost and n.pack and not n.active then
       n.summary,n.centered=true,false
+    elseif n.pack and n.pack.arms==0 then
+      n.summary=false
     end
-  elseif action==3 and n.run then
+  elseif action==3 and (n.pack or n.run) then
     n.map,n.centered=false,false
-    if n.finished and not n.active then
+    if not n.active then
       n.summary,n.stats,n.partial=true,nil,nil
     elseif n.active then
       -- Viewing live or interrupted samples must never finish the run.
@@ -999,4 +1254,105 @@ local function paint(w,d,C,event,touch,canRest,action)
   if n.summary then report(n,d,C) return true end
   return false
 end
-return {init=init,poll=poll,paint=paint,breathe=breathe,timer=timer,lastArt=13}
+local logLink
+do
+-- Link Check. Reuse two rings, swapping ownership on a confirmed landing.
+local L={}
+do
+  local function ring()
+    return {lq={},rssi={},pwr={},loss={},gap={},events={},weak={},carry={}}
+  end
+  local function advance(r)
+    local i=r.head%60+1
+    if r.count==60 then
+      r.lossCS=r.lossCS-r.loss[i]
+      r.lowCS=r.lowCS-r.weak[i]
+      r.gapCS=r.gapCS-r.gap[i]
+      r.drops=r.drops-r.events[i]
+    else r.count=r.count+1 end
+    r.head=i
+    r.carry[i]=r.down
+    r.lq[i],r.rssi[i],r.pwr[i]=nil,nil,nil
+    r.loss[i],r.gap[i],r.events[i],r.weak[i]=0,0,0,0
+  end
+  local function start(r,t)
+    r.tick,r.edge,r.head,r.count=t,t+50,0,0
+    r.lossCS,r.gapCS,r.drops=0,0,0
+    r.down,r.unknown,r.low,r.lowCS=false,false,false,0
+    advance(r)
+  end
+  -- Intervals are charged to the state at their start. A scheduling pause
+  -- over 0.5 s has no measured state. Never turn it into a link outage.
+  local function elapsed(r,t)
+    local a=r.tick
+    local stall=t-a>50
+    if t-a>=3000 then
+      start(r,t-2950)
+      a=r.tick
+    end
+    while a<t do
+      local b=t<r.edge and t or r.edge
+      local i,dt=r.head,b-a
+      if stall or r.unknown then
+        r.gap[i],r.gapCS=r.gap[i]+dt,r.gapCS+dt
+      elseif r.down then
+        r.loss[i],r.lossCS=r.loss[i]+dt,r.lossCS+dt
+      elseif r.low then
+        r.weak[i],r.lowCS=r.weak[i]+dt,r.lowCS+dt
+      end
+      if b==r.edge then
+        advance(r)
+        r.edge=b+50
+      end
+      a=b
+    end
+    r.tick=t
+  end
+  local function sample(r,d,q)
+    local i=r.head
+    local down=d.lost and (d.stream==0 or (d.lqFresh and d.lq==0)) or false
+    if down and not r.down then
+      r.events[i],r.drops=r.events[i]+1,r.drops+1
+    end
+    r.down,r.unknown=down,not down and not q
+    r.low=q and (d.low or 0)>0
+    local a,p=d.rxFresh,d.pwr
+    if d.lost or not a or not (a>=-128 and a<0) then a=nil end
+    -- A zero TPWR can also mean a power unsupported by CRSF.
+    if d.lost or not d.pwrFresh or not p or not (p>0 and p<=10000) then p=nil end
+    r.lastLQ,r.lastRSSI,r.lastPwr=q,a,p
+    if q and (not r.lq[i] or q<r.lq[i]) then r.lq[i]=q end
+    if a and (not r.rssi[i] or a<r.rssi[i]) then r.rssi[i]=a end
+    if p and (not r.pwr[i] or r.pwr[i]<p) then r.pwr[i]=p end
+  end
+  function L.poll(w,d)
+    local h,n,t=w.linkLog,w.nav,d.now
+    if d.test or d.name=="SIM" then w.linkLog=nil return end
+    if h and (h.model~=d.modelKey or t<h.live.tick) then w.linkLog=nil h=nil end
+    local q=not d.lost and d.lqFresh and d.lq
+    if not q or not (q>0 and q<=100) then q=nil end
+    local flying=n and n.active
+    if not h then
+      if not q then return end
+      h={model=d.modelKey,live=ring(),spare=ring()}
+      w.linkLog=h
+      start(h.live,t)
+    elseif flying and not h.flying then
+      h.last=nil
+      start(h.live,t)
+    end
+    elapsed(h.live,t)
+    -- Freeze the flight before adding the disarmed sample. Resume LIVE in
+    -- the second ring. Disconnection alone cannot end or freeze a flight.
+    if h.flying and not flying and n and n.finished and d.fmDisarmed then
+      h.last,h.live,h.spare=h.live,h.spare,h.live
+      start(h.live,t)
+    end
+    h.flying=flying
+    sample(h.live,d,q)
+  end
+end
+
+logLink=L.poll
+end
+return {logLink=logLink,init=init,poll=poll,paint=paint,breathe=breathe,timer=timer,clockDigits=clockDigits,fixDigits=digits,lastArt=13}

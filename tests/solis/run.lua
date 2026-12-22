@@ -169,6 +169,12 @@ local function standby(w,slot)
   check(w.d.vista and w.d.vista.img and w.d.lost,"not in standby")
   expect("rest"..ids[slot]..".png")
 end
+local function groundArt(key,slot)
+  check(#ops>10,"ground page did not draw instruments")
+  local name="rest"..ids[slot]..".png"
+  expect(name)
+  check(next(images)==name and next(images,name)==nil,"SW"..key.." drew extra art")
+end
 local function create(slot,name)
   reset(name)
   local w=widget.create({x=0,y=0,w=320,h=240},defaults(slot),folder)
@@ -201,12 +207,16 @@ local function sweep(w,slot,mode)
       local run=w.nav.run
       press(w,key)
       theme(w,slot)
-      eq(w.options.Theme,slot,"inert key changed saved slot")
-      eq(opens,before,"inert key triggered bitmap I/O")
-      check(not w.preview and not w.d.pickAt,"inert key queued theme load")
-      if mode then expect(mode..ids[slot]..".png") else standby(w,slot) end
+      eq(w.aux and w.aux.page,key,"ground page did not open")
+      eq(w.options.Theme,slot,"ground page changed saved slot")
+      -- Both ground pages borrow the warm standby panorama when available.
+      eq(opens,before+(mode and 1 or 0),"unexpected ground page bitmap I/O")
+      check(not w.preview and not w.d.pickAt,"ground page queued theme load")
+      eq(w.nav.run,run,"ground page replaced flight history")
+      groundArt(key,slot)
       slot=(slot-1+(key==5 and 1 or -1))%count+1
       update(w,"Theme",slot)
+      check(not w.aux,"settings change retained an auxiliary page")
       theme(w,slot)
       eq(w.options.Theme,slot,"menu selection lost")
       check(w.nav.run==run,"menu broke navigation history")
@@ -230,16 +240,17 @@ local function testDefaults()
     local prior=opens
     for _,key in ipairs({4,5,5,4}) do
       press(w,key)
-      standby(w,slot)
-      check(not w.d.noteUntil and not w.d.pickAt,"ignored SW activated theme note")
-      eq(opens,prior,"ignored SW reloaded image")
+      eq(w.aux and w.aux.page,key,"standby shortcut")
+      check(not w.d.noteUntil and not w.d.pickAt,"page shortcut activated theme note")
+      eq(opens,prior,"page shortcut reloaded standby image")
+      groundArt(key,slot)
     end
-    eq(opts.Theme,saved,"ignored SW modified saved theme")
+    eq(opts.Theme,saved,"page shortcut modified saved theme")
     info.filename="switched.yml"
     frame(w,110)
     standby(w,slot)
     eq(opts.Theme,saved,"model switch modified saved theme")
-    check(not w.preview,"preview survived model switch")
+    check(not w.preview and not w.aux,"preview or ground page survived model switch")
     return w
   end
   start({},1)
@@ -266,22 +277,22 @@ local function testDefaults()
   standby(saved4,4)
   update(saved4,"Theme",nil)
   standby(saved4,1)
-  print("PASS absent Theme, firmware default, saved slots 1 and 4, model reset, SW4/SW5 inactive ("..titles[1].." / "..titles[4]..")")
+  print("PASS absent Theme, firmware default, saved slots 1 and 4, model reset, SW4/SW5 keep palette ("..titles[1].." / "..titles[4]..")")
 end
 local function testKeys()
   local w=create(1)
   standby(w,1)
   sweep(w,1)
   press(w,4)
-  standby(w,1)
+  check(w.aux and w.aux.page==4 and not w.aux.live,"standby finder invented a signal")
   update(w,"TipSec",3)
   standby(w,1)
   update(w,"Theme",2)
   standby(w,2)
   eq(w.d.noteUntil-w.d.now,300,"TipSec not applied on menu selection")
-  local active=w.d.noteUntil
   press(w,5)
-  eq(w.d.noteUntil,active,"SW5 changed or cleared active tip")
+  check(w.aux and w.aux.page==5 and not w.d.noteUntil and not w.linkLog,"standby link page left an old tip or fabricated readings")
+  press(w,1)
   standby(w,2)
   info.filename="another.yml"
   frame(w,101)
@@ -292,8 +303,9 @@ local function testKeys()
   press(w,6)
   check(not w.d.helpUntil,"help did not close")
   update(w,"NoKeys",1)
-  values.SW4=1024
-  widget.refresh(w)
+  press(w,4)
+  press(w,5)
+  check(not w.aux,"NoKeys still opened an auxiliary page")
   theme(w,2)
   for slot=1,count do
     local fresh=create(slot)
@@ -301,7 +313,7 @@ local function testKeys()
     press(fresh,6)
   end
   for _,invalid in ipairs({0, -1,1.5,12.5,13.5,14,99, "bad", false}) do standby(create(invalid),1) end
-  print("PASS options, inert SW4/SW5, menu selection, in-place update, saved model reset, guide")
+  print("PASS options, standby Finder / Link Check, NoKeys, menu selection, in-place update, saved model reset, guide")
 end
 local function testMotion()
   for slot=1,count do
@@ -366,6 +378,306 @@ local function connect(w)
 end
 local function near(x,y,eps,label)
   check(type(x)=="number" and math.abs(x-y)<=eps,label.." expected "..tostring(y)..", got "..tostring(x))
+end
+local function testGroundArt()
+  -- The radio is connected and disarmed. No warm vista is left in memory.
+  local w=create(1)
+  connect(w)
+  update(w,"Still",1)
+  local before=opens
+  press(w,4)
+  eq(opens,before+1,"cold Finder did not load exactly one panorama")
+  for i=1,32 do frame(w,25) end
+  local frozen=table.concat(ops,"\n")
+  for i=1,3 do
+    frame(w,25)
+    groundArt(4,1)
+    check(table.concat(ops,"\n")==frozen,"Still animated a steady Finder within the same second")
+  end
+  values["1RSS"]=-43
+  for i=1,6 do frame(w,25) end
+  check(w.aux.live and w.aux.db>-50 and w.aux.trend==1,"Still froze Finder telemetry")
+  eq(opens,before+1,"Finder reopened its panorama during updates")
+  press(w,5)
+  groundArt(5,1)
+  eq(opens,before+1,"switching from Finder to Link Check triggered I/O")
+  -- Keep the inputs constant inside a single 500 ms time bin.
+  local log=w.linkLog.live
+  frame(w,log.edge-now)
+  frozen=table.concat(ops,"\n")
+  for i=1,4 do
+    frame(w,10)
+    groundArt(5,1)
+    check(table.concat(ops,"\n")==frozen,"Still animated a fixed Link Check sample")
+  end
+  values["1RSS"],values.RQly,values.TPWR=-97,48,1000
+  frame(w,5)
+  check(log.lastLQ==48 and log.lastRSSI==-65 and log.lastPwr==1000,"Still froze Link Check telemetry")
+  check(table.concat(ops,"\n")~=frozen,"Link Check stopped drawing new inputs in Still")
+  values["1RSS"],values.RQly,values.TPWR=-43,100,100
+  press(w,4)
+  groundArt(4,1)
+  eq(opens,before+1,"switching from Link Check to Finder triggered I/O")
+  -- Leave both pages first to drop the shared handle. A failed open must
+  -- fall back to instruments, then recover on a fresh entry.
+  local file="rest"..ids[1]..".png"
+  for _,key in ipairs({4,5}) do
+    press(w,1)
+    check(not w.aux and not w.d.vista,"expected a cold ground page")
+    before=opens
+    local prior=attempts[file]
+    failedOpen=file
+    press(w,key)
+    eq(attempts[file],prior+1,"missing panorama not requested once")
+    for i=1,12 do
+      frame(w,25)
+      check(w.aux and w.aux.page==key,"missing panorama closed SW"..key)
+      if key==4 then
+        check(w.aux.live and w.aux.db==-43,"missing panorama broke search")
+      else
+        eq(w.linkLog.live.lastRSSI,-43,"missing panorama broke Link Check")
+      end
+      check(next(images)==nil and #ops>20,"missing panorama left SW"..key.." empty")
+    end
+    eq(opens,before+1,"unbounded ground page fallback I/O")
+    failedOpen=nil
+    press(w,1)
+    press(w,key)
+    groundArt(key,1)
+    eq(attempts[file],prior+2,"re-entry did not reload restored panorama")
+  end
+  values.ch5=1024
+  frame(w)
+  check(not w.aux,"local ARM request did not veto Link Check")
+  values.ch5=-1024
+  press(w,5)
+  groundArt(5,1)
+  stale.FM=true
+  frame(w)
+  check(not w.aux,"expired FM kept Link Check active")
+  stale.FM=nil
+  press(w,5)
+  groundArt(5,1)
+  values.FM="!FS!"
+  frame(w)
+  check(w.d.fs and not w.aux,"Link Check obscured failsafe")
+  print("PASS shared panorama cache, Still, live updates, missing SD art, re-entry and Link Check guards")
+end
+local function testGroundPages()
+  local toneCount=0
+  env.playTone=function(freq,length)
+    check(freq>0 and length>0,"invalid search tone")
+    check(rssi>0 and values.FM=="AIR*" and values.ch5<0,"finder sound without a confirmed disarm")
+    toneCount=toneCount+1
+  end
+  -- A model with no downlink RSSI sensor can use a valid uplink sensor.
+  local w=create(1)
+  connect(w)
+  press(w,4)
+  check(w.aux.src=="1RSS" and w.aux.db==-62,"missing TRSS fallback")
+  register("TRSS")
+  register("TQly")
+  values.TRSS,values.TQly=-83,95
+  for i=1,22 do frame(w) end
+  check(w.aux.src=="TRSS" and w.aux.db==-83 and w.aux.peak==-83,"late discovery kept 1RSS history")
+  update(w,"NoChime",1)
+  press(w,4)
+  check(w.aux.mute,"NoChime did not mute Finder on entry")
+  local silent=toneCount
+  for i=1,15 do frame(w) end
+  eq(toneCount,silent,"muted entry still played search audio")
+  press(w,3)
+  check(not w.aux and w.nav.pack and w.nav.summary and not w.nav.run,"SW3 did not show preflight pack")
+  update(w,"NoChime",0)
+  values.RQly=39
+  press(w,4)
+  for i=1,15 do frame(w) end
+  check(w.d.low==2 and toneCount==silent,"Finder competed with critical link warning")
+  values.RQly,values.RxBt=100,3.25
+  for i=1,15 do frame(w) end
+  check(w.d.batt==2 and toneCount==silent,"Finder competed with critical battery warning")
+  values.RxBt=4.1
+  stale.FM=true
+  frame(w)
+  check(not w.aux and toneCount==silent,"expired FM kept Finder active")
+  stale.FM=nil
+  rssi=0
+  press(w,4)
+  check(w.aux and not w.aux.live,"missing-link preview fabricated data")
+  rssi,values.FM=95,"AIR"
+  frame(w)
+  check(not w.aux and w.nav.active and w.d.armed and toneCount==silent,"armed reconnect failed to restore HUD")
+  for slot=1,count do
+    w=create(slot)
+    connect(w)
+    values.TRSS,values.TQly=-87,96
+    local artOpens=opens
+    press(w,4)
+    groundArt(4,slot)
+    local a=w.aux
+    check(a and a.page==4 and a.src=="TRSS" and a.live and a.db==-87 and a.quality==96,"Finder live TRSS")
+    local prior=toneCount
+    for i=1,32 do
+      values.TRSS=-87+i
+      frame(w)
+    end
+    check(toneCount>prior and a.trend==1 and a.peak>=-65,"rising signal did not reach audio, trend and peak")
+    press(w,4)
+    prior=toneCount
+    for i=1,15 do frame(w) end
+    check(a.mute and prior==toneCount,"Finder mute")
+    press(w,4)
+    check(not a.mute,"Finder unmute")
+    stale.TRSS=true
+    prior=toneCount
+    for i=1,15 do frame(w) end
+    check(not a.live and not a.db and a.src=="TRSS" and prior==toneCount,"stale TRSS drove audio or fell back to 1RSS")
+    stale.TRSS=nil
+    values.TQly=0
+    frame(w)
+    check(not a.live and not a.db,"zero return quality accepted")
+    values.TQly=98
+    values.TRSS=0
+    frame(w)
+    check(not a.live and not a.db,"zero RSSI accepted")
+    values.TRSS=-68
+    frame(w)
+    check(a.live and a.db==-68 and a.trend==0,"recovery used a stale sample")
+    local peak=a.peak
+    rssi=0
+    prior=toneCount
+    for i=1,15 do frame(w) end
+    check(w.aux==a and not a.live and not a.db and a.peak==peak and prior==toneCount,"telemetry loss left a live search")
+    groundArt(4,slot)
+    rssi=95
+    frame(w)
+    check(w.aux==a and a.live,"Finder did not reacquire on confirmed disarm")
+    groundArt(4,slot)
+    values.SW4=1024
+    for i=1,14 do frame(w) end
+    values.SW4=-1024
+    frame(w)
+    check(a.found,"momentary hold did not confirm recovery")
+    prior=toneCount
+    for i=1,15 do frame(w) end
+    eq(toneCount,prior,"recovery still played tones")
+    groundArt(4,slot)
+    eq(opens,artOpens+1,"telemetry loss, reconnect or recovery reloaded Finder art")
+    press(w,2)
+    check(not w.aux and w.nav.map,"Finder to GPS")
+    press(w,5)
+    check(w.aux.page==5 and not w.aux.saved,"empty Link Check offered a previous flight")
+    press(w,1)
+    check(not w.aux and not w.nav.map,"Link Check to HOME")
+    press(w,4)
+    values.ch5=1024
+    frame(w)
+    check(not w.aux,"local arm request did not veto Finder")
+    values.ch5=-1024
+    press(w,5)
+    values.FM="AIR"
+    frame(w)
+    local run=w.nav.run
+    check(not w.aux and w.nav.active and run,"fresh ARM did not close Link Check")
+    local armedOpens=opens
+    for _,k in ipairs({4,5}) do
+      press(w,k)
+      check(not w.aux and w.nav.run==run and w.nav.active,"ground shortcut intercepted armed HUD")
+      eq(opens,armedOpens,"ground shortcut triggered bitmap I/O in flight")
+    end
+    -- The last 30 seconds should be collected even off the Link Check page.
+    suppress=true
+    for i=1,305 do frame(w) end
+    suppress=nil
+    local r=w.linkLog.live
+    check(r.count==60 and r.lossCS==0 and r.gapCS==0,"30s window failed to roll over")
+    values.RQly,values.TPWR,values["1RSS"],values["2RSS"]=12,500,-81,-86
+    frame(w)
+    local i=r.head
+    check(r.lq[i]==12 and r.rssi[i]==-81 and r.pwr[i]==500,"LQ dip / antenna RSSI / TPWR were not synchronized")
+    values.RQly=100
+    stale.RQly,stale.TPWR,stale["1RSS"],stale["2RSS"]=true,true,true,true
+    frame(w)
+    check(not r.lastLQ and not r.lastPwr and not r.lastRSSI,"stale data reported as live")
+    stale={}
+    values.TPWR=25
+    frame(w,20)
+    check(r.lowCS==10 and r.weak[i]==10,"a 100ms 12% reading should count only its real duration")
+    check(r.pwr[i]==500 and r.lastPwr==25,"power spike overwritten or current power frozen")
+    check(r.gapCS==20 and r.lossCS==0,"stale fields counted as an RF outage")
+    rssi=0
+    frame(w)
+    for j=1,6 do frame(w) end
+    check(w.nav.active and not w.linkLog.last and r.down,"signal loss prematurely ended flight")
+    rssi=96
+    frame(w)
+    check(r.drops==1 and r.lossCS==70 and not r.down and r.lq[i]==12,"outage timing overwrote isolated LQ dip")
+    values.FM="AIR*"
+    frame(w)
+    check(w.nav.summary and w.nav.run==run and w.linkLog.last==r and w.linkLog.live~=r,"missing frozen tail")
+    local edge=r.tick
+    local priorOpens=opens
+    press(w,5)
+    check(w.aux.page==5 and w.aux.saved,"SW5 did not default to the flight tail")
+    groundArt(5,slot)
+    eq(opens,priorOpens+1,"cold Link Check did not open exactly one panorama")
+    local savedDraw=table.concat(ops,"\n")
+    press(w,5)
+    check(not w.aux.saved,"SW5 did not select live")
+    groundArt(5,slot)
+    check(table.concat(ops,"\n")~=savedDraw,"LIVE retained the saved drawing")
+    press(w,5)
+    check(w.aux.saved,"SW5 did not restore the flight tail")
+    groundArt(5,slot)
+    rssi=0
+    for j=1,10 do frame(w) end
+    groundArt(5,slot)
+    eq(opens,priorOpens+1,"FLIGHT/LIVE switch or unplug reopened Link Check art")
+    check(w.aux.saved and r.tick==edge and r.lowCS==10 and r.lossCS==70 and w.linkLog.live.lossCS>0,"unplug changed frozen readings")
+    press(w,3)
+    check(not w.aux and w.nav.summary and w.nav.run==run,"SW3 lost the flight after unplug")
+    press(w,4)
+    check(not w.aux.live and run.lat and run.lon,"unplug erased recorded location")
+    press(w,6)
+    check(w.aux and w.d.helpUntil and w.d.helpUntil>now,"Finder quick guide")
+    press(w,6)
+    info.filename="other.yml"
+    frame(w,110)
+    check(not w.aux and not w.linkLog and not w.nav.run,"model change retained search or flight data")
+    theme(w,slot)
+  end
+  -- A latched group remains high indefinitely. It must never confirm FOUND.
+  local normal=env.getSwitchInfo
+  env.getSwitchInfo=function() return {type=2,isCustomisableSwitch=true} end
+  w=create(1)
+  connect(w)
+  values.TRSS,values.TQly=-42,99
+  values.SW4=1024
+  for i=1,18 do frame(w) end
+  check(w.aux.page==4 and not w.aux.found,"latched SW4 falsely confirmed recovery")
+  values.SW4,values.SW5=-1024,1024
+  frame(w)
+  check(w.aux.page==5,"group release won over new selection")
+  values.SW5,values.SW4=-1024,1024
+  frame(w)
+  env.EVT_VIRTUAL_ENTER_LONG,env.EVT_VIRTUAL_ENTER=52,51
+  now=now+10
+  widget.refresh(w,env.EVT_VIRTUAL_ENTER_LONG)
+  check(w.aux.found,"encoder hold did not confirm a latched-key search")
+  now=now+10
+  widget.refresh(w,env.EVT_VIRTUAL_ENTER)
+  check(w.aux.found,"encoder release undid recovery")
+  now=now+70
+  widget.refresh(w,env.EVT_VIRTUAL_ENTER)
+  check(not w.aux.found and w.aux.live,"resume did not restart search")
+  env.EVT_VIRTUAL_ENTER_LONG,env.EVT_VIRTUAL_ENTER=nil,nil
+  values.FM="!FS!"
+  frame(w)
+  check(not w.aux and w.d.fs,"failsafe suppressed by Finder")
+  env.getSwitchInfo=normal
+  env.playTone=nil
+  fields.TRSS,fields.TQly=nil,nil
+  print("PASS all palettes, Finder signal, mute, hold, loss and reacquisition, Link Check 30s, frozen tail, stale gaps, ARM / FS guards")
 end
 local function testMissingPages()
   local seenLED={}
@@ -725,9 +1037,10 @@ local function testRoute()
     check(w.nav.active and originalRun,"no synthetic armed session")
     press(w,5)
     theme(w,slot)
-    check(w.nav.active and w.nav.run==originalRun and not w.d.noteUntil,"SW5 changed active flight recording")
+    check(not w.aux and w.nav.active and w.nav.run==originalRun and not w.d.noteUntil,"SW5 changed active flight recording")
     press(w,4)
     theme(w,slot)
+    check(not w.aux and w.nav.active and w.nav.run==originalRun,"SW4 obscured flight mode")
     suppress=true
     for i=1,146 do
       local a=math.pi*2*i/146
@@ -814,6 +1127,7 @@ local function testSim()
     update(w,"Theme",slot)
     press(w,4)
     press(w,5)
+    check(not w.aux,"SIM entered ground tools")
     theme(w,slot)
     eq(w.options.Theme,slot,"switch changed saved model option")
     eq(w.sim.view,view,"duplicate setting or shortcut restarted SIM")
@@ -899,5 +1213,8 @@ testLive()
 testGPSFaults()
 testRadioGuards()
 testRoute()
+testGroundArt()
+testGroundPages()
 testSim()
 print(string.format("PASS %d themes, %d frames, %d checks, %d draw calls, %d bitmap opens, %d RGB commits",count,frames,checks,draws,opens,applies))
+

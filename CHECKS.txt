@@ -1,35 +1,38 @@
-Solis 4.1.3 Alpha + AfterGlow 1.02 Community  |  HelloRadioSky V12 Max
+Solis 4.3.1 Alpha + AfterGlow 1.12 Alpha Community  |  HelloRadioSky V12 Max
 
-Desktop tests
--------------
-Run the commands for the widget you installed from the extracted package
-or the repository root. Use Lua 5.3 or 5.4.
+Desktop checks
+--------------
+Run from the extracted directory or repository root using Lua 5.3 or 5.4.
+Run only the suites for the widgets you installed.
 
   lua tests/solis/run.lua COPY
-  (cd COPY && lua ../AfterGlow/TESTS/run.lua)
+  lua tests/solis/replay.lua COPY
+  lua AfterGlow/TESTS/run.lua
 
-Alternatively, run the Solis suite with the Python launcher and local Lua.
+The Python launcher can run both Solis suites with a local Lua interpreter.
 
   python3 tests/solis/run.py COPY
 
-Solis exercised 25,678 refreshes and passed 68,751 checks per run. The
-tests use simulated EdgeTX calls. They check 12 themes, 25 bank images
-per scene, foreground selection, roll, repeated menu changes, load
-errors, model and RF guards, alerts, GPS and battery behavior. They
-check image headers and drawing calls. Compare actual artwork with the
-gallery in SOLIS.md. As a regression check, the same tests caught the
-incorrect Aurora foreground in 4.1.2.
+Solis passed 113,786 checks over 38,155 simulated frames across both
+suites. These cover 12 themes, SIM rendering, widget and RF guards, GPS
+sources, pack tracking across re-arms, battery swaps, map peaks, Finder
+loss and recovery, and Link Check history with missing samples.
 
-Additional development runs with simulated telemetry covered 23,968
-flight frames and 56,438 checks. A 32-bit Lua 5.3 test measured a peak
-of 15,025 instructions across 55,176 callbacks with a 20,000-instruction
-test budget. Firmware timing and memory availability can differ.
+AfterGlow passed 24 scripts. Cases cover Community switch assignments,
+the ARCADE guard, tuning, collision recovery, a lap through 25 checkpoints,
+nine launch pads and seven recorded stick sequences in South Works. The
+widget test alone ran 1,775 frames with 6,569 checks.
 
-AfterGlow passed 19 test scripts covering switch assignments, radio and
-model checks, race progress, recovery, physics, sound and lighting.
+In the SPORT test at FALL 160, the quad starts at hover, holds 65% throttle
+for 150 ms and drops to zero. With CUT 0 it reaches the apex 0.61 s later
+and climbs another 1.91 m. With CUT 100 those values are 0.29 s and 0.73 m.
+These are simulator outputs. They do not predict aircraft performance.
 
-Hardware
---------
-Previews use simulated inputs. V12 Max validation of this Alpha is
-pending. Check the radio display, controls, telemetry, audio and LEDs on
-the bench before use. Keep both RF modules off on SIM and ARCADE.
+On the radio
+------------
+Desktop mocks supply controls and telemetry. Font spacing, frame time,
+memory limits, RF readings, LEDs and sound still need hardware checks.
+Test with propellers removed. Verify the flight model's sensor units and
+switch assignments. Disable both RF modules on SIM and ARCADE and confirm
+no receiver link. Check that stale inputs clear and missing values show
+dashes. Compare recorded pack data before swapping batteries or rebooting.

@@ -17,8 +17,13 @@ def main():
     exe = next((which(cmd) for cmd in choices if which(cmd)), None)
     if not exe:
         parser.error('Install Lua 5.3 or 5.4 or specify --lua /path/to/lua')
-    driver = Path(__file__).with_suffix('.lua')
-    return subprocess.run([exe, str(driver), str(args.release.resolve())]).returncode
+    root = str(args.release.resolve())
+    for name in ('run.lua', 'replay.lua'):
+        driver = Path(__file__).with_name(name)
+        result = subprocess.run([exe, str(driver), root])
+        if result.returncode:
+            return result.returncode
+    return 0
 
 
 if __name__ == '__main__':

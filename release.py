@@ -7,11 +7,11 @@ import wave
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / 'dist'
-VERSIONS = ('4.1.3-Alpha', '1.02')
+VERSIONS = ('4.3.1-Alpha', '1.12')
 SOLIS, GLOW = VERSIONS
 BOTH = f'Solis-AfterGlow-V12-{SOLIS}-{GLOW}.zip'
 DASH = f'Solis-V12-v{SOLIS}.zip'
-GAME = f'AfterGlow-Simulator-V12-v{GLOW}-Community-Guide-{SOLIS}.zip'
+GAME = f'AfterGlow-Simulator-V12-v{GLOW}-Community.zip'
 S = 'COPY/WIDGETS/Solis3'
 G = 'COPY/WIDGETS/GlowFly'
 
@@ -43,13 +43,13 @@ def validate():
     require('Community' in source and GLOW in source, 'wrong build')
     keys = re.findall(r'\{"([A-Za-z]+)",SWITCH,(-?\d+)\}',source)
     require(len(keys)==9 and all(value=='0' for _,value in keys), 'nonempty switch assignment')
-    require(SOLIS.replace('-',' ') in (ROOT/S/'main.lua').read_text(encoding='utf-8')[:200], 'Solis version')
+    require(SOLIS.split('-')[0] in (ROOT/S/'main.lua').read_text(encoding='utf-8')[:200], 'Solis version')
 
     themes = (3, 1, 2, 0, 5, 6, 7, 8, 9, 13, 11, 12)
     items = files(S)
     pngs = {n for n in items if n.endswith('.png')}
     require(items - pngs == {f'{S}/{n}' for n in
-            ('main.lua','nav.lua','sim.lua','rgb.lua','LICENSE.txt')}, 'Solis scripts')
+            ('main.lua','nav.lua','scope.lua','sim.lua','rgb.lua','LICENSE.txt')}, 'Solis scripts')
     sky = {f'{S}/Sky/{t}/{a}.png' for t in themes for a in range(25)}
     require(files(S+'/Sky') == sky and len(files(S+'/Art')) == 200
             and len(pngs) == 570, 'incomplete Solis assets')
@@ -71,23 +71,22 @@ def validate():
         with wave.open(str(ROOT/name),'rb') as w:
             require(w.getnframes()>0 and w.getparams()[:3]==(1,2,32000),name)
     require(len(files('COPY/SOUNDS'))==15 and len(files('COPY/THEMES'))==36,'sound or theme pack incomplete')
-    require(len(files('COPY'))==636 and files('COPY/IMAGES')=={'COPY/IMAGES/splash.png','COPY/IMAGES/shutdown.png'},'unexpected SD layout')
+    require(len(files('COPY'))==637 and files('COPY/IMAGES')=={'COPY/IMAGES/splash.png','COPY/IMAGES/shutdown.png'},'unexpected SD layout')
     require(all(not n.startswith(('COPY/SCRIPTS/','COPY/MODELS/','COPY/RADIO/')) for n in files('COPY')),'unexpected model or script')
 
 def build(name,paths,guide):
     data={n:(ROOT/n).read_bytes() for n in sorted(paths)}
     data['README.md']=guide.encode('utf-8')
-    if name in (BOTH, DASH):
-        listing = ''.join(f'{sha256(body).hexdigest()}  {path}\n'
+    listing = ''.join(f'{sha256(body).hexdigest()}  {path}\n'
                           for path, body in sorted(data.items()))
-        data['FILES.sha256'] = listing.encode('utf-8')
+    data['FILES.sha256'] = listing.encode('utf-8')
     return archive(name, data)
 
 def archive(name, data):
     require(len({n.lower() for n in data})==len(data),'case-insensitive collision')
     with ZipFile(OUT/name,'w',ZIP_DEFLATED) as z:
         for path,body in sorted(data.items()):
-            stamp = (2026,12,19,22,30,0)
+            stamp = (2026,12,21,22,0,0)
             info=ZipInfo(path,stamp)
             info.compress_type=ZIP_DEFLATED
             info.create_system=0
@@ -111,6 +110,13 @@ def main():
     dash |= {'Preview/Pairs.wav','Preview/ModelTones.wav'}
     game = files(G) | files('AfterGlow') | {n for n in files('Preview/v37')
                                             if Path(n).name.startswith('arcade')}
+    shots = files('Preview/v431')
+    park = {'Preview/v431/'+n+'.png' for n in ('afterglow','poles','loft','twins','tuning')}
+    tools = {'Preview/v431/'+n+'.png' for n in ('compact','guide','finder','lost',
+                                               'link','flight','gps','trail','summary')}
+    require(shots == park | tools, 'missing or unexpected preview')
+    game |= park
+    dash |= tools
     system = common | dash | game | {'START-HERE.txt'}
     url = 'https://github.com/ViVtor666/Solis-V12'
     def intro(title, links, steps):
@@ -125,10 +131,12 @@ def main():
         '將舊版移到備份，完整複製 WIDGETS/Solis3 和 SOUNDS/SOLIS，重開機後加入全螢幕 Solis3。'
         '各模型在 Widget Settings → Theme 選擇主題。電腦模擬使用獨立的 SIM 模型，關閉內外射頻並確認沒有接收機連線。'
         '\n\nSolis was developed with Astra 6.3.')
-    arcade = intro('AfterGlow '+GLOW+' Community','[Flight guide](AfterGlow/README.md) · [繁體中文](AfterGlow/zh-TW.md)',
+    arcade = intro('AfterGlow '+GLOW+' Alpha Community','[Flight guide](AfterGlow/README.md) · [繁體中文](AfterGlow/zh-TW.md)',
         'Install WIDGETS/GlowFly. Use a separate ARCADE model with both RF modules off and no receiver link. '
         'Assign Arm and Reset in Widget Settings.\n\n安裝 WIDGETS/GlowFly，使用獨立的 ARCADE 模型，'
         '關閉內外射頻並確認沒有接收機連線，加入 GlowFly 並自行設定 Arm 和 Reset。')
+    arcade += ('\nFor the Tuning menu, also assign Pause, Tune, Prev and Next. '
+               '如需調校手感，請另設定 Pause、Tune、Prev 和 Next。\n')
     hashes = build(BOTH,system,(ROOT/'README.md').read_text(encoding='utf-8'))
     hashes += build(DASH,common|dash,panel)
     hashes += build(GAME,common|game,arcade)

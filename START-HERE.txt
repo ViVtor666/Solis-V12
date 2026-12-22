@@ -1,4 +1,4 @@
-Solis 4.1.3 Alpha + AfterGlow 1.02 Community  |  HelloRadioSky V12 Max
+Solis 4.3.1 Alpha + AfterGlow 1.12 Alpha Community  |  HelloRadioSky V12 Max
 
 Open Solis-AfterGlow-Quickstart.pdf for the illustrated guide.
 See SOLIS.md and AfterGlow/README.md for setup and controls.
@@ -13,24 +13,26 @@ See SOLIS.md and AfterGlow/README.md for setup and controls.
    pair to /IMAGES/. Eject the card safely and restart.
 4. Use one full-screen widget per model. Check flight telemetry on the
    bench. Keep both RF modules off and verify no link on SIM and ARCADE.
-   Flight model    Solis3   1 Home, 2 GPS, 3 Flight, 6 Help
+   Flight model    Solis3   1 Home, 2 GPS, 3 Pack, 4 Finder, 5 Link, 6 Help
    SIM             Solis3   PC joystick monitor
    ARCADE          GlowFly  Assign Arm and Reset before your first lap.
-5. Choose Widget Settings > Theme on each Solis3 model. Keys 4 and 5
-   no longer switch themes. Daybreak is 01. Orbit is 04.
+5. Check that Solis3 includes scope.lua. Check keys 4 and 5 for conflicts
+   before using the ground tools. Press 3 then 2 for pack history.
+   Widget Settings > Theme changes the theme on each model.
+6. Replace all eight GlowFly scripts together. Bind Pause, Tune, Prev
+   and Next for Tuning. At a pad, disarm, turn off CrashFlip, lower
+   throttle fully and press Pause. Default FALL is 160 and CUT is 100.
 
 繁體中文
 請先看 Solis-AfterGlow-Quickstart.pdf，詳見 SOLIS.zh-TW.md 和
 AfterGlow/zh-TW.md。兩套 Widget 可獨立使用。
 
 飛機斷電並備份 SD 卡與模型。解壓縮後打開 COPY，先將舊 Solis3 移到
-備份，再把包含 Art 與 Sky 的整個 Solis3 複製到 /WIDGETS/，將 SOLIS
-音效資料夾複製到 /SOUNDS/。AfterGlow 只需將 GlowFly 複製到 /WIDGETS/。
-保留其他 Widget 與系統音效。六套 EdgeTX 選單主題和共用開關機圖可以選裝，
-請先備份 /IMAGES/ 裡原本的 splash.png 和 shutdown.png。
-
-安全退出後重開機。每個模型設定一個全螢幕 Widget。實飛用 Solis3，先在
-地面檢查遙測。電腦搖桿頁用 SIM 模型搭配 Solis3，機上模擬器用 ARCADE
-模型搭配 GlowFly。兩者都要關閉內外射頻並確認沒有接收機連線。ARCADE
-請先設定 Arm 與 Reset。各 Solis3 模型請到 Widget Settings > Theme
-選擇主題，4、5 鍵已取消切換。01 為 Daybreak，04 為 Orbit。
+備份，把包含 Art、Sky 與 scope.lua 的整個 Solis3 複製到 /WIDGETS/，
+將 SOLIS 音效資料夾複製到 /SOUNDS/。AfterGlow 將 GlowFly 整個複製到
+/WIDGETS/。保留其他 Widget 和語音。重開機後每個模型設一個全螢幕 Widget。
+實飛使用 Solis3，拆槳檢查感測器、按鍵混控與特殊功能。1 回首頁，2 看 GPS，
+3 看整顆電池，再按 2 看航跡。確認已解除 ARM，4 找機，5 看鏈路，6 看說明。
+電腦 SIM 用 Solis3，獨立 ARCADE 用 GlowFly，兩者都關閉內外 RF 並確認未連線。
+公開版需自行指定 Arm 和 Reset。調校另設 Pause、Tune、Prev、Next。
+停在起飛點，關閉 ARM 和 CrashFlip，收油到底，按 Pause 進入調校。
