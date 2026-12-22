@@ -1,0 +1,53 @@
+name: Publish Solis 4.3.1 Alpha and AfterGlow 1.12 Community
+on:
+  push:
+    branches: ['release/v4.3.1-alpha']
+permissions: {}
+concurrency: solis-v431-alpha
+jobs:
+  publish:
+    if: github.repository == 'ViVtor666/Solis-V12' && github.event.created
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      SOURCE: '2eb4b7da101f9f90ac90cacaa7fcbeb0a8727919'
+      TAG: 'v4.3.1-alpha'
+    steps:
+      - name: Build the tested revision and verify all archived files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch --no-tags --depth 1 https://github.com/ViVtor666/Solis-V12.git "$SOURCE"
+          git checkout --detach "$SOURCE"
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 release.py
+          (cd dist && sha256sum --check SHA256SUMS)
+          python3 - <<'PY'
+          from hashlib import sha256
+          from zipfile import ZipFile
+          expected = {
+              'dist/AfterGlow-Simulator-V12-v1.12-Community.zip': '9d5437945de51263fbaf136abb627fcdd24af0a931ee8d60cf5bb113a6a43ac1',
+              'dist/Solis-AfterGlow-V12-4.3.1-Alpha-1.12.zip': '8fc337d70d86a453ad194a23bef24b670f8c53edaed411676770ab941f2e4e8d',
+              'dist/Solis-V12-v4.3.1-Alpha.zip': '513d9a6f009464ba5227f6065005f13563563861c91c1dd4ad6f2a28b013c06f',
+          }
+          for path, digest in expected.items():
+              with ZipFile(path) as archive:
+                  files = sorted(archive.namelist())
+                  listing = ''.join(f'{sha256(archive.read(n)).hexdigest()}  {n}\n' for n in files)
+                  if sha256(listing.encode()).hexdigest() != digest:
+                      raise SystemExit('Unexpected archive content in ' + path)
+                  print(path, len(files), 'verified files')
+          PY
+      - name: Publish the prerelease with three ZIPs and checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sed "s|/main/|/$SOURCE/|g" RELEASES/v4.3.1-alpha.md > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --repo "ViVtor666/Solis-V12" --target "$SOURCE" \
+            --prerelease --latest=false --title "Solis 4.3.1 Alpha + AfterGlow 1.12 Alpha Community" \
+            --notes-file "$RUNNER_TEMP/notes.md" dist/*.zip dist/SHA256SUMS
