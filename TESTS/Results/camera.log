@@ -1,0 +1,42 @@
+PASS progressive field of view and sprite scale, boost 91%, brake 107%, cruise 100%
+PASS SB / 6, 10s pin, rear follow without weapon lock, release and free look	125
+PASS auto retarget after kill
+PASS simultaneous pitch, roll, yaw, boost, braking. Camera has no flight authority.
+1	A	29	15000
+2	S	41	15000
+3	A	29	15000
+4	S	27	15000
+5	A	33	15000
+6	S	60	15000
+7	A	36	16200
+8	S	41	16200
+9	A	40	16200
+10	S	52	16200
+11	A	27	16200
+12	A	62	16200
+13	S	65	16200
+14	A	52	16200
+15	S	68	16200
+Peak	16200	op 7 wave 3 time 27.55	ticks	14208
+PASS_53
+PASS progressive field of view and sprite scale, boost 91%, brake 107%, cruise 100%
+PASS SB / 6, 10s pin, rear follow without weapon lock, release and free look	125
+PASS auto retarget after kill
+PASS simultaneous pitch, roll, yaw, boost, braking. Camera has no flight authority.
+1	A	29	15400
+2	S	41	15400
+3	A	29	15400
+4	S	27	15400
+5	A	33	15400
+6	S	60	15400
+7	A	36	16600
+8	S	41	16600
+9	A	40	16600
+10	S	52	16600
+11	A	27	16600
+12	A	62	16600
+13	S	65	16600
+14	A	52	16600
+15	S	68	16600
+Peak	16600	op 7 wave 3 time 27.55	ticks	14208
+PASS_54

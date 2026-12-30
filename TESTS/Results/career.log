@@ -1,0 +1,14 @@
+KESTREL 15/15 at 50 ms, 0 retries, 263530 points, 85/85 captions, 30 briefing/result cards
+SWIFT 15/15 at 30 ms, 0 retries, 271010 points, 85/85 captions, 30 briefing/result cards
+MANTA 15/15 at 70 ms, 0 retries, 265243 points, 85/85 captions, 30 briefing/result cards
+PASS 96 SC down flare presses with no yaw or key 3 during combat
+PASS 255 ordered scripted captions with call sign and text on the mocked LCD, shortest 2.52 s (goal 2.50 s)
+PASS 2.1 import, 45 clears and writes, reboot and rollback. 50287 host refreshes, ~15800 peak VM instructions, 284 mocked LCD calls
+PASS_53
+KESTREL 15/15 at 50 ms, 0 retries, 263530 points, 85/85 captions, 30 briefing/result cards
+SWIFT 15/15 at 30 ms, 0 retries, 271010 points, 85/85 captions, 30 briefing/result cards
+MANTA 15/15 at 70 ms, 0 retries, 265243 points, 85/85 captions, 30 briefing/result cards
+PASS 96 SC down flare presses with no yaw or key 3 during combat
+PASS 255 ordered scripted captions with call sign and text on the mocked LCD, shortest 2.52 s (goal 2.50 s)
+PASS 2.1 import, 45 clears and writes, reboot and rollback. 50287 host refreshes, ~16200 peak VM instructions, 284 mocked LCD calls
+PASS_54

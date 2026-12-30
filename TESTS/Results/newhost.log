@@ -1,0 +1,16 @@
+PASS race SD. All short writes, every byte corrupted, I/O errors, title isolation, grade/points, wrap, 45 slots per game
+PASS host	REDLINE	15 stages, all vehicles, held keys, kit retry, score and grade merge, SD recovery, NoSave, RF loss
+PASS host	NIGHT SHIFT	15 stages, all vehicles, held keys, kit retry, score and grade merge, SD recovery, NoSave, RF loss
+Fixture writes	38	frames	1640	peak instructions	6500	peak draws	0
+PASS real stick-input race	1	RANK S    14753	mission 2 unlock, one write and reboot
+PASS real stick-input race	2	RANK S    10003	mission 2 unlock, one write and reboot
+PASS shipped racers, real mode 4 briefing / selection / loadout / launch / pause / retry / back
+PASS_53
+PASS race SD. All short writes, every byte corrupted, I/O errors, title isolation, grade/points, wrap, 45 slots per game
+PASS host	REDLINE	15 stages, all vehicles, held keys, kit retry, score and grade merge, SD recovery, NoSave, RF loss
+PASS host	NIGHT SHIFT	15 stages, all vehicles, held keys, kit retry, score and grade merge, SD recovery, NoSave, RF loss
+Fixture writes	38	frames	1640	peak instructions	6600	peak draws	0
+PASS real stick-input race	1	RANK S    14753	mission 2 unlock, one write and reboot
+PASS real stick-input race	2	RANK S    10003	mission 2 unlock, one write and reboot
+PASS shipped racers, real mode 4 briefing / selection / loadout / launch / pause / retry / back
+PASS_54
