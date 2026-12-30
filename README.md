@@ -1,6 +1,26 @@
-# Solis 4.3.1 Alpha + AfterGlow 1.12 Alpha
+# Solis 4.3.1 Alpha + AfterGlow Arcade 2.5 Alpha
 
-**HelloRadioSky V12 Max · EdgeTX 2.12 · 320 × 240**
+**HelloRadioSky V12 Max · EdgeTX 2.12 · 320 × 240 · V12 Max Personal**
+
+## Downloads
+
+| Choose one · 擇一下載 | Contents · 內容 |
+| --- | --- |
+| **[Keep my screens · 保留原開關機畫面](https://github.com/ViVtor666/Solis-V12/archive/refs/heads/dist-v431-arcade25-no-screens.zip)** | Solis + Arcade + sounds + optional themes. No `COPY/IMAGES` folder. |
+| [Solis Signature · 含開關機畫面](https://github.com/ViVtor666/Solis-V12/archive/refs/heads/dist-v431-arcade25-signature.zip) | Same system with `splash.png` and `shutdown.png`. Back up both originals before copying. |
+| [Arcade only · 僅安裝遊戲](https://github.com/ViVtor666/Solis-V12/raw/refs/heads/main/downloads/AfterGlow-Arcade-2.5-Alpha-V12-Max.zip) | GlowArc with all 45 stages and the FPV simulator. No change to your dashboard or screens. |
+
+**Blade Circuit · Redline** has 15 races. **Neon Drift · Night Shift** adds 15 courier jobs. **Sky Lance · Dead Air** has 15 air operations with captioned radio calls. The launcher also includes AfterGlow FPV 1.12 Personal. [Controls and campaign guides · 操作與關卡](https://github.com/ViVtor666/Solis-V12/tree/main/Arcade)
+
+1. Disconnect the aircraft battery. Back up the SD card, including GlowArc saves. Open the extracted folder and locate `COPY`. For either system pack install `WIDGETS/Solis3` and `SOUNDS/SOLIS`. Menu themes are optional. Only Signature provides replacement power screens.
+2. Move any old `WIDGETS/GlowArc` to the backup. Install the entire new `WIDGETS/GlowArc` and restore only your `.dat` saves and calibration. Use **GlowArc** on a separate model named **ARCADE** with both RF modules off and no receiver link. Use **Solis3** on flight and SIM models. Verify telemetry on the bench before flying.
+3. These are Personal switch presets. Press **1/2** to choose a title, **6** to start and **5** to return. Select the separate GlowFly Community download below if you want the standalone FPV simulator with unassigned switches.
+
+先將飛機斷電並備份 SD 卡。解壓後打開 `COPY`，完整包安裝 `WIDGETS/Solis3`、`SOUNDS/SOLIS` 與 `WIDGETS/GlowArc`。遊戲單獨包只需安裝 GlowArc。升級前先移走舊版資料夾，遊戲只搬回 `.dat` 存檔與校準檔。請使用獨立的 **ARCADE** 模型，關閉內外射頻並確認沒有接收機連線，重開機後加入全螢幕 **GlowArc**。這版使用 V12 Max 個人按鍵配置。保留原畫面版會沿用 SD 卡現有圖片，若先前裝過 Signature，恢復出廠畫面需自行還原原圖。
+
+All 12 desktop suites passed under Lua 5.3 and 5.4. Physical V12 Max performance remains unverified. The two system ZIPs are distribution snapshots. The older Release below still contains GlowFly 1.12 Community.
+
+## Solis and GlowFly Community 1.12 · Previous release
 
 Review an entire battery, search for a downed quad, or fly through a rooftop opening on the radio.
 
@@ -11,7 +31,7 @@ Review an entire battery, search for a downed quad, or fly through a rooftop ope
 
 [Installation](#installation) · [快速安裝](#快速安裝) · [Illustrated guide 中英圖解](Solis-AfterGlow-Quickstart.pdf) · [12 themes](#themes)
 
-## Downloads
+### Previous release downloads
 
 | Package | Includes |
 | --- | --- |
@@ -97,17 +117,21 @@ Back up the two originals in `/IMAGES/` first. All themes share this [optional i
 
 ## Installation
 
+These steps cover the older Community packages. For Arcade 2.5, use the [new installation steps](#downloads).
+
 1. Disconnect the aircraft battery and back up the SD card. Extract one ZIP and open `COPY`.
 2. If upgrading Solis, back up and replace the entire `/WIDGETS/Solis3/` folder, including the new `scope.lua`. Copy the selected folders into the SD root. Solis needs all of `WIDGETS/Solis3` (including `Art` and `Sky`) and `SOUNDS/SOLIS`. Replace all eight files in `WIDGETS/GlowFly` for AfterGlow. The six EdgeTX menu themes and Signature images are optional.
 3. Restart and add one full-screen widget per model. Keep **both RF modules off** and confirm no receiver link on the separate `SIM` and `ARCADE` models. Check flight telemetry on the bench before flying.
 
 ### 快速安裝
 
+以下步驟適用於舊版 Community。Arcade 2.5 請見[新版安裝](#downloads)。
+
 先讓飛機斷電並備份 SD 卡。升級 Solis 時先移走舊的 `WIDGETS/Solis3`，再將壓縮檔內 `COPY` 的對應資料夾合併到卡片根目錄。Solis 需完整複製 `WIDGETS/Solis3`（含 `Art` 和 `Sky`）及 `SOUNDS/SOLIS`，AfterGlow 需複製 `WIDGETS/GlowFly`。重開機後，實飛與 `SIM` 模型使用 **Solis3**，`ARCADE` 使用 **GlowFly**。兩個模擬模型都要關閉內外射頻，確認沒有接收機連線。各 Solis3 模型請到 **Widget Settings → Theme** 選主題。
 
 **Solis** 升級請確認含有 `scope.lua`，並檢查 4、5 鍵原有的混控與特殊功能。按 **3** 回看整顆電池，再按 **2** 看多次起降的航跡。落地且確認 ARM 已關閉後，按 **4** 用訊號趨勢找機，按 **5** 看最近 30 秒的訊號紀錄，按 **6** 查看說明。
 
-**AfterGlow** 公開版的九個按鍵預設留空。先綁定 Arm 和 Reset，再設定 Pause、Tune、Prev 和 Next。於起飛點關閉 ARM 和 CrashFlip、油門收到底，按 Pause 進入調校。CUT 控制收油後剩餘的上衝，FALL 控制下墜。
+**GlowFly 1.12 Community**的九個按鍵預設留空。先綁定 Arm 和 Reset，再設定 Pause、Tune、Prev 和 Next。於起飛點關閉 ARM 和 CrashFlip、油門收到底，按 Pause 進入調校。CUT 控制收油後剩餘的上衝，FALL 控制下墜。
 
 ---
 

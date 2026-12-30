@@ -1,0 +1,42 @@
+Launcher guards, switch conflicts, switch edges, roll centering OK
+Nine field guides, high-throttle course selection guard and missile choice on retry OK
+All 3 arcade games: release lock, play, pause, focus loss, retry, RF loss and cleanup OK
+Game over, retry, save/reload, session best, read-only SD, mute and pitch inversion OK
+All 27 mode and craft selections, isolated personal bests and reboot OK
+Sky Lance chapter autosave, rank and score improvements, unlock, completion, failure and retry OK
+Shared progress across aircraft and safe session-only progression OK
+PASS explicit S1/S2 calibration, malformed presets, both SC endpoints, four sign pairs, cold starts, op 15 and Skyway
+PASS locked wheel signs, cancellation, absent sources, remapped SB, fire/pause keys and edge-only target cycling
+PASS held SB tracking through left and right yaw, loss of lock, re-aim, missile and cannon fire
+PASS SC flare, campaign and Onslaught, simultaneous yaw and tracking, missile defense, cooldown, holds, pause and retry
+Skyway free flight, scene step, yaw, camera independence, brakes, boost and hold-to-level OK
+Missing launcher API, cover, game scripts, broken images, scores and bundled FPV module handled
+Bundled GlowFly Personal integration, ARM exit interlock, hold 5 and RF dropout OK
+PASS no string metatable, original line + error visible, Back and relaunch
+PASS 24 repeat launches. Desktop VM after collection, menu 263.3 KiB, peak live title 549.2 KiB, load ~3500 instructions
+Blade Circuit sample peak ~12900 instructions, 217 draw calls, live Lua vs menu +129.8 KiB
+Neon Drift sample peak ~9800 instructions, 151 draw calls, live Lua vs menu +141.6 KiB
+Sky Lance sample peak ~18100 instructions, 312 draw calls, live Lua vs menu +285.8 KiB
+Launcher passed 7145 refreshes, sampled play peak ~18100 instructions, 312 LCD calls (mocked desktop)
+PASS_53
+Launcher guards, switch conflicts, switch edges, roll centering OK
+Nine field guides, high-throttle course selection guard and missile choice on retry OK
+All 3 arcade games: release lock, play, pause, focus loss, retry, RF loss and cleanup OK
+Game over, retry, save/reload, session best, read-only SD, mute and pitch inversion OK
+All 27 mode and craft selections, isolated personal bests and reboot OK
+Sky Lance chapter autosave, rank and score improvements, unlock, completion, failure and retry OK
+Shared progress across aircraft and safe session-only progression OK
+PASS explicit S1/S2 calibration, malformed presets, both SC endpoints, four sign pairs, cold starts, op 15 and Skyway
+PASS locked wheel signs, cancellation, absent sources, remapped SB, fire/pause keys and edge-only target cycling
+PASS held SB tracking through left and right yaw, loss of lock, re-aim, missile and cannon fire
+PASS SC flare, campaign and Onslaught, simultaneous yaw and tracking, missile defense, cooldown, holds, pause and retry
+Skyway free flight, scene step, yaw, camera independence, brakes, boost and hold-to-level OK
+Missing launcher API, cover, game scripts, broken images, scores and bundled FPV module handled
+Bundled GlowFly Personal integration, ARM exit interlock, hold 5 and RF dropout OK
+PASS no string metatable, original line + error visible, Back and relaunch
+PASS 24 repeat launches. Desktop VM after collection, menu 220.1 KiB, peak live title 459.3 KiB, load ~3600 instructions
+Blade Circuit sample peak ~13500 instructions, 217 draw calls, live Lua vs menu +109.8 KiB
+Neon Drift sample peak ~10100 instructions, 151 draw calls, live Lua vs menu +118.8 KiB
+Sky Lance sample peak ~18500 instructions, 312 draw calls, live Lua vs menu +239.2 KiB
+Launcher passed 7145 refreshes, sampled play peak ~18500 instructions, 312 LCD calls (mocked desktop)
+PASS_54
