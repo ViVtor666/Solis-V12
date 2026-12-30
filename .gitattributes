@@ -1,9 +1,0 @@
-*.wav binary
-*.png binary
-*.lua text eol=lf
-*.zip binary
-*.pdf binary
-legacy/AfterGlow/Template/*.yml -text
-*.gif binary
-COPY/**/*.lua -text
-COPY/**/*.yml -text

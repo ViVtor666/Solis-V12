@@ -1,0 +1,5 @@
+Run from the extracted folder with Lua 5.3 or 5.4. Example commands
+  lua TESTS/newblade.lua
+  lua TESTS/newdrift.lua
+  lua TESTS/newhost.lua
+Results contain the desktop runs from both interpreters. Do not put tests on the radio.

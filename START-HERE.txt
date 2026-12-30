@@ -1,38 +1,41 @@
-Solis 4.3.1 Alpha + AfterGlow 1.12 Alpha Community  |  HelloRadioSky V12 Max
+SOLIS  /  AFTERGLOW ARCADE     2.5 ALPHA
+V12 MAX PERSONAL    或    同一套 320 × 240 個人配置
 
-Open Solis-AfterGlow-Quickstart.pdf for the illustrated guide.
-See SOLIS.md and AfterGlow/README.md for setup and controls.
+上卡前
+請將飛機斷電。請使用名稱為 ARCADE 的專用模型，內外 RF 都關閉且沒有接收機連線。
+若在卡上已安裝過，先將整個 /WIDGETS/GlowArc/ 備份到電腦，包含 .dat 和 skyctl.dat。
+程式不會更動飛控、模型或 RF 設定。這份更新只針對 Arcade，Solis 飛行儀表和主題維持原樣。
 
-1. Disconnect the aircraft battery. Back up your SD card and models.
-2. Extract the ZIP and open COPY. Move any old WIDGETS/Solis3 folder
-   to the backup. Copy the new Solis3 folder with Art and Sky intact to
-   /WIDGETS/. Copy SOUNDS/SOLIS to /SOUNDS/. For AfterGlow, copy the
-   GlowFly folder to /WIDGETS/. Keep your other widgets and sounds.
-3. Optional extras include six EdgeTX menu themes and two shared power
-   images. Back up splash.png and shutdown.png before copying the new
-   pair to /IMAGES/. Eject the card safely and restart.
-4. Use one full-screen widget per model. Check flight telemetry on the
-   bench. Keep both RF modules off and verify no link on SIM and ARCADE.
-   Flight model    Solis3   1 Home, 2 GPS, 3 Pack, 4 Finder, 5 Link, 6 Help
-   SIM             Solis3   PC joystick monitor
-   ARCADE          GlowFly  Assign Arm and Reset before your first lap.
-5. Check that Solis3 includes scope.lua. Check keys 4 and 5 for conflicts
-   before using the ground tools. Press 3 then 2 for pack history.
-   Widget Settings > Theme changes the theme on each model.
-6. Replace all eight GlowFly scripts together. Bind Pause, Tune, Prev
-   and Next for Tuning. At a pad, disarm, turn off CrashFlip, lower
-   throttle fully and press Pause. Default FALL is 160 and CUT is 100.
+完整安裝    /    可初次安裝或從舊版升級
 
-繁體中文
-請先看 Solis-AfterGlow-Quickstart.pdf，詳見 SOLIS.zh-TW.md 和
-AfterGlow/zh-TW.md。兩套 Widget 可獨立使用。
+1. 如果已有舊版，確認備份完整後，將 SD 卡原本的 GlowArc 資料夾移到電腦。
+2. 解壓縮後，將 COPY/WIDGETS/GlowArc 整個複製到卡上的 /WIDGETS/。最終路徑是
+   /WIDGETS/GlowArc/main.lua。COPY、說明文件和 TESTS 都留在電腦上。
+3. 確認 ops 內有 15 個任務檔，並有 fpv/main.lua。若有舊存檔，從備份複製回 .dat 檔。
+   不要搬回舊 .luac、.lua 或 vox 檔案。完整版已包含賽車更新，不需要再套用更新包。
+4. 若之前沒裝過，重開機後進入 UI Setup，選單一全螢幕區域，再從 Setup widgets 選 GlowArc。
+   需要時開啟 App 模式以隱藏頂欄。ActionA、ActionB、ActionC、Pause、Back、Start 分別對應按鍵 1 到 6。
 
-飛機斷電並備份 SD 卡與模型。解壓縮後打開 COPY，先將舊 Solis3 移到
-備份，把包含 Art、Sky 與 scope.lua 的整個 Solis3 複製到 /WIDGETS/，
-將 SOLIS 音效資料夾複製到 /SOUNDS/。AfterGlow 將 GlowFly 整個複製到
-/WIDGETS/。保留其他 Widget 和語音。重開機後每個模型設一個全螢幕 Widget。
-實飛使用 Solis3，拆槳檢查感測器、按鍵混控與特殊功能。1 回首頁，2 看 GPS，
-3 看整顆電池，再按 2 看航跡。確認已解除 ARM，4 找機，5 看鏈路，6 看說明。
-電腦 SIM 用 Solis3，獨立 ARCADE 用 GlowFly，兩者都關閉內外 RF 並確認未連線。
-公開版需自行指定 Arm 和 Reset。調校另設 Pause、Tune、Prev、Next。
-停在起飛點，關閉 ARM 和 CrashFlip，收油到底，按 Pause 進入調校。
+開始遊戲
+安全退出 SD 卡後重開機。確認首頁顯示 2.5。主選單用 1、2 換遊戲，6 確認，5 返回。
+開機後兩款賽車預選第 4 個模式。選單內用 1、2 換模式，3 換車，6 進簡報。
+簡報用 1、2 選已解鎖場次，3 換套件，6 起跑。行駛中按 4 暫停，再按 4 繼續、5 離開或 6 重試。
+首次建議先跑 BLADE CIRCUIT 的 VECTOR / STOCK，或 NEON DRIFT 的 SPORT / LINK。
+
+01    BLADE CIRCUIT    /    REDLINE    15 場
+      四艘艇，五道尾流。一場十年前的取消資格判決，藏在八號艇的計時紀錄裡。
+      操作和每關路線見 BLADE.md。
+02    NEON DRIFT    /    NIGHT SHIFT    15 張派工單
+      從深夜取件一路跑到天亮。港區末班車還有六十人，保住拖纜才能接他們回來。
+      操作和每張派工單見 DRIFT.md。
+03    SKY LANCE    /    DEAD AIR    15 關
+      沿用 2.4.2，無配音。無線電保留文字字幕。按 1 暫停，3 切換文字，1 繼續。
+04    AFTERGLOW FPV
+      原有模擬器。退出前先解除 ARM，再按住 5 約一秒。
+
+紀錄與復原
+賽車戰役按遊戲分開存檔。每款三車共用解鎖關卡，最佳分數和評級按關卡及車型分開。
+REDLINE 會輪替寫入 bld25A.dat 和 bld25B.dat，NIGHT SHIFT 使用 nit25A.dat 和 nit25B.dat。
+若出現 SESSION 或 TEMP，請先確認 NoSave 已關閉、卡片可寫且有空間，本次進度可能只在記憶體內。
+舊模式仍用原成績存檔。Sky Lance 校準保存在 skyctl.dat。若要退回舊版，請關機後還原完整備份。
+只有桌面 Lua 5.3 和 5.4 及模擬按鍵、LCD、SD 卡測試。尚未測量實體 V12 Max 的畫面更新率與記憶體餘量。

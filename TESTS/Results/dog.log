@@ -1,0 +1,24 @@
+PASS 51 dispatch screens, off-centre interlock, isolated briefing, strict integer LCD
+PASS thrust, brake, high-G, recovery, yaw, target, camera invariance during flight and combat
+PASS F phase 0, 6554 evade decisions per 65536 trials (3278 flare, 3276 break)
+PASS B phase 0, 6554 evade decisions per 65536 trials (3278 flare, 3276 break)
+PASS E phase 0, 15729 evade decisions per 65536 trials (7865 flare, 7864 break)
+PASS S phase 0, 0 evade decisions per 65536 trials (0 flare, 0 break)
+PASS X phase 1, 16384 evade decisions per 65536 trials (8192 flare, 8192 break)
+PASS X phase 2, 22938 evade decisions per 65536 trials (11470 flare, 11468 break)
+PASS X phase 3, 10486 evade decisions per 65536 trials (5244 flare, 5242 break)
+PASS 2 canyon fail sets, BOMBER, SAM/flare, shield, AA, escort, uplink, 420 m, jammer, tower, boss phase
+PASS Skyway, Onslaught and Free on all 3 aircraft
+PASS_53
+PASS 51 dispatch screens, off-centre interlock, isolated briefing, strict integer LCD
+PASS thrust, brake, high-G, recovery, yaw, target, camera invariance during flight and combat
+PASS F phase 0, 6554 evade decisions per 65536 trials (3278 flare, 3276 break)
+PASS B phase 0, 6554 evade decisions per 65536 trials (3278 flare, 3276 break)
+PASS E phase 0, 15729 evade decisions per 65536 trials (7865 flare, 7864 break)
+PASS S phase 0, 0 evade decisions per 65536 trials (0 flare, 0 break)
+PASS X phase 1, 16384 evade decisions per 65536 trials (8192 flare, 8192 break)
+PASS X phase 2, 22938 evade decisions per 65536 trials (11470 flare, 11468 break)
+PASS X phase 3, 10486 evade decisions per 65536 trials (5244 flare, 5242 break)
+PASS 2 canyon fail sets, BOMBER, SAM/flare, shield, AA, escort, uplink, 420 m, jammer, tower, boss phase
+PASS Skyway, Onslaught and Free on all 3 aircraft
+PASS_54
